@@ -3,7 +3,7 @@ import crypto from "crypto";
 import { resolveCredentialsForUser } from "@/lib/credentialStore";
 import { MAX_PROMPT_LENGTH } from "@/lib/types";
 import { createJob, registerJobAbort } from "@/lib/jobs";
-import { auth } from "@/lib/auth";
+import { requireAuth } from "@/lib/authHelpers";
 import { db } from "@/lib/db";
 import { runGenerationJob } from "@/lib/generation/pipeline";
 import { broadcastPendingStart } from "@/lib/imageBroadcast";
@@ -62,13 +62,9 @@ export const dynamic = "force-dynamic";
 
 export async function POST(req: NextRequest) {
   // Auth check
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!userId) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-  }
-
-  const userRole = (session.user as { id: string; role?: string }).role;
+  const user = await requireAuth();
+  if (user instanceof NextResponse) return user;
+  const { userId, role: userRole } = user;
 
   // OWASP: Rate limit per authenticated user — 30 generations per 10 minutes.
   // Admins are exempt so they can test without hitting the limit.
@@ -226,9 +222,14 @@ export async function POST(req: NextRequest) {
   // project. See lib/credentialStore.ts for the own/shared/none tiers.
   const credentials = resolveCredentialsForUser(userId);
   const sa = credentials.sa;
+  // Replicate runs on the instance's token and needs no Google key, so the
+  // account's tier has to be enforced here rather than by a missing key.
+  if (credentials.access === "none" || (credentials.access === "own" && !sa)) {
+    return NextResponse.json({ error: "No Google key is available to your account" }, { status: 403 });
+  }
 
   // Fetch username for shared broadcast (do this before the fire-and-forget)
-  const username = session.user?.name ?? "Unknown";
+  const { username } = user;
 
   const jobId = crypto.randomUUID();
   const imageId = crypto.randomUUID();

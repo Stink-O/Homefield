@@ -55,6 +55,11 @@ export async function PUT(
     }
   }
 
+  // With no admin left, the unauthenticated /api/setup page opens to anyone.
+  if (id === auth.userId && (role === "user" || approved === false)) {
+    return NextResponse.json({ error: "You cannot demote or deactivate your own account" }, { status: 400 });
+  }
+
   const updates: Record<string, unknown> = {};
   if (approved !== undefined) updates.approved = approved as boolean;
   if (role !== undefined) updates.role = role as "admin" | "user";

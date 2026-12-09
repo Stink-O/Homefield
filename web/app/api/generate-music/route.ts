@@ -7,13 +7,13 @@ import {
   registerMusicJobAbort,
   unregisterMusicJobAbort,
 } from "@/lib/musicJobs";
-import { auth } from "@/lib/auth";
+import { requireAuth } from "@/lib/authHelpers";
 import { db } from "@/lib/db";
 import { tracks } from "@/lib/db/schema";
 import { saveAudioFile } from "@/lib/fileStorage";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { ServiceAccount, getAccessToken } from "@/lib/vertexAuth";
-import { resolveServiceAccount } from "@/lib/credentialStore";
+import { resolveCredentialsForUser } from "@/lib/credentialStore";
 
 const MAX_PROMPT_LENGTH = 2000;
 const LYRIA_TIMEOUT_MS = 240_000;
@@ -169,11 +169,9 @@ async function callLyria(
 }
 
 export async function POST(req: NextRequest) {
-  const session = await auth();
-  const userId = session?.user?.id;
-  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-
-  const userRole = (session.user as { id: string; role?: string }).role;
+  const user = await requireAuth();
+  if (user instanceof NextResponse) return user;
+  const { userId, role: userRole } = user;
   const rl =
     userRole === "admin"
       ? { allowed: true, retryAfterMs: 0 }
@@ -257,8 +255,8 @@ export async function POST(req: NextRequest) {
     validatedImage = { data: imageData, mimeType: imageMimeType };
   }
 
-  const { sa } = resolveServiceAccount();
-  if (!sa) return NextResponse.json({ error: "Server credentials not configured" }, { status: 500 });
+  const { sa } = resolveCredentialsForUser(userId);
+  if (!sa) return NextResponse.json({ error: "No Google key is available to your account" }, { status: 403 });
 
   const jobId = crypto.randomUUID();
   const trackId = crypto.randomUUID();

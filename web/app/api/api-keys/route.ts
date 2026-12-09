@@ -126,7 +126,8 @@ export async function POST(req: NextRequest) {
     workspaceId: pinned,
     maxQuality: (maxQuality as Quality | undefined) ?? null,
     maxModel: (maxModel as ModelId | undefined) ?? null,
-    dailyImageLimit: (dailyImageLimit as number | undefined) ?? null,
+    // undefined takes the default limit; only an explicit null means unlimited.
+    dailyImageLimit: dailyImageLimit as number | null | undefined,
     expiresInDays: expiresInDays === null ? null : (expiresInDays as number | undefined) ?? DEFAULT_KEY_TTL_DAYS,
   });
 

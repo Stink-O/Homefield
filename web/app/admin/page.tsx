@@ -1,11 +1,11 @@
-import { auth } from "@/lib/auth";
+import { currentUser } from "@/lib/authHelpers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { UsersTable } from "./UsersTable";
 
 export default async function AdminPage() {
-  const session = await auth();
-  if (!session || (session.user as { role?: string }).role !== "admin") {
+  const user = await currentUser();
+  if (user?.role !== "admin") {
     redirect("/");
   }
 

@@ -5,7 +5,7 @@ import { existsSync } from "fs";
 import { requireAuth } from "@/lib/authHelpers";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { ServiceAccount, getAccessToken } from "@/lib/vertexAuth";
-import { resolveServiceAccount } from "@/lib/credentialStore";
+import { resolveCredentialsForUser } from "@/lib/credentialStore";
 
 export const dynamic = "force-dynamic";
 
@@ -117,8 +117,8 @@ export async function POST(req: NextRequest) {
   const prompts = (body.prompts ?? []).filter(Boolean).slice(0, 20);
   if (!prompts.length) return NextResponse.json({ error: "prompts required" }, { status: 400 });
 
-  const { sa } = resolveServiceAccount();
-  if (!sa) return NextResponse.json({ error: "Server credentials not configured" }, { status: 500 });
+  const { sa } = resolveCredentialsForUser(auth.userId);
+  if (!sa) return NextResponse.json({ error: "No Google key is available to your account" }, { status: 403 });
 
   const cacheResult = await loadCaches();
   if (!cacheResult.ok) {

@@ -7,6 +7,13 @@ export interface ServiceAccount {
   token_uri: string;
 }
 
+// The server POSTs to token_uri, and any user can upload a key file, so only
+// Google's own endpoints are accepted.
+const GOOGLE_TOKEN_URIS = new Set([
+  "https://oauth2.googleapis.com/token",
+  "https://accounts.google.com/o/oauth2/token",
+]);
+
 export function parseServiceAccount(raw: string): ServiceAccount {
   let parsed: Record<string, unknown>;
   try {
@@ -18,6 +25,9 @@ export function parseServiceAccount(raw: string): ServiceAccount {
     if (typeof parsed[field] !== "string" || !(parsed[field] as string)) {
       throw new Error(`Invalid GOOGLE_APPLICATION_CREDENTIALS_JSON: missing field ${field}`);
     }
+  }
+  if (!GOOGLE_TOKEN_URIS.has(parsed.token_uri as string)) {
+    throw new Error("Invalid GOOGLE_APPLICATION_CREDENTIALS_JSON: token_uri is not a Google endpoint");
   }
   return parsed as unknown as ServiceAccount;
 }

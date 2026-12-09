@@ -17,7 +17,8 @@ import path from "path";
  * publishing to the shared gallery does NOT copy the file — it inserts a second
  * row pointing at the original owner's path (see api/images/[id]/share). So a
  * shared image legitimately lives under someone else's directory, and the only
- * way to know it is shared is to ask the database.
+ * way to know it is shared is to ask the database. Saving a shared image works
+ * the same way, and that copy stays readable after the share is taken down.
  */
 async function canRead(relativePath: string, userId: string): Promise<boolean> {
   // storage/<kind>/<ownerId>/...
@@ -28,16 +29,17 @@ async function canRead(relativePath: string, userId: string): Promise<boolean> {
   // Generations broadcast to the shared space are written under "shared".
   if (ownerSegment === "shared") return true;
 
-  // Otherwise the file is only readable if some shared row points at it.
+  // Otherwise the file is only readable if a shared row, or one of this user's
+  // own rows, points at it.
   //
   // The LIKE needs an explicit ESCAPE clause: reference filenames contain "_",
   // which is a LIKE wildcard, and escaping it without declaring the escape
   // character makes the pattern match nothing at all.
   const escaped = relativePath.replace(/[\\%_]/g, (c) => `\\${c}`);
-  const shared = await db.query.images.findFirst({
+  const row = await db.query.images.findFirst({
     columns: { id: true },
     where: and(
-      eq(images.isShared, true),
+      or(eq(images.isShared, true), eq(images.userId, userId)),
       or(
         eq(images.filePath, relativePath),
         eq(images.thumbnailPath, relativePath),
@@ -47,7 +49,26 @@ async function canRead(relativePath: string, userId: string): Promise<boolean> {
       ),
     ),
   });
-  return !!shared;
+  return !!row;
+}
+
+// The subdirectories of storage/ that hold user files. Nothing else under
+// storage/ (the database above all) is ever served.
+const SERVED_KINDS = new Set(["images", "templates", "audio"]);
+
+/**
+ * Turns the URL segments into a stored path, or null if it is not one.
+ *
+ * An encoded slash reaches us decoded, so "..%2f..%2fhomefield.db" arrives as a
+ * single segment holding "../../homefield.db". Split again and refuse dot
+ * segments, so the path that is permission-checked is the path that is read.
+ */
+function toStoredPath(urlSegments: string[]): string | null {
+  const segments = urlSegments.join("/").split("/");
+  const [root, kind] = segments;
+  if (segments.length < 4 || root !== "storage" || !SERVED_KINDS.has(kind)) return null;
+  const unsafe = (s: string) => s === "" || s === "." || s === ".." || s.includes("\\") || s.includes("\0");
+  return segments.some(unsafe) ? null : segments.join("/");
 }
 
 export async function GET(
@@ -58,25 +79,18 @@ export async function GET(
   if (auth instanceof NextResponse) return auth;
 
   const { path: pathSegments } = await params;
-  const relativePath = pathSegments.join("/");
+  const relativePath = toStoredPath(pathSegments);
 
-  // Security: resolve relative paths from the project root (HomeField/).
-  // Stored paths are relative to that root (e.g. "storage/images/…").
-  // Guard: reject anything that doesn't resolve inside storage/ — this is the
-  // primary defence against path traversal regardless of what's in relativePath.
-  const projectRoot = path.resolve(process.cwd(), "..");
-  const storageRoot = path.join(projectRoot, "storage");
-  const absPath = path.resolve(projectRoot, relativePath.replace(/\//g, path.sep));
-
-  if (!absPath.startsWith(storageRoot + path.sep) && absPath !== storageRoot) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
-  }
-
-  // Traversal is handled above; this is the separate question of whose file it
-  // is. 404 rather than 403 so the response does not confirm the file exists.
-  if (!(await canRead(relativePath, auth.userId))) {
+  // 404 rather than 403 so the response does not confirm the file exists.
+  if (!relativePath || !(await canRead(relativePath, auth.userId))) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
+
+  // Stored paths are relative to the project root (e.g. "storage/images/…").
+  // Keep this shape: passing relativePath to path.resolve untouched makes
+  // Turbopack trace the whole project into the production output.
+  const projectRoot = path.resolve(process.cwd(), "..");
+  const absPath = path.resolve(projectRoot, relativePath.replace(/\//g, path.sep));
 
   let buffer: Buffer;
   try {

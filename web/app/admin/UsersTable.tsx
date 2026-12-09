@@ -156,7 +156,7 @@ export function UsersTable() {
   }
 
   if (loading) {
-    return <div className="text-text-secondary/40 text-sm">Loading...</div>;
+    return <div className="text-text-secondary/75 text-sm">Loading...</div>;
   }
 
   const pending = users.filter((u) => !u.approved);
@@ -183,7 +183,7 @@ export function UsersTable() {
                   </div>
                   <div className="min-w-0">
                     <p className="text-sm font-medium text-text-primary truncate">{user.username}</p>
-                    <p className="text-xs text-text-secondary/50 mt-0.5">
+                    <p className="text-xs text-text-secondary/75 mt-0.5">
                       Requested {new Date(user.createdAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -191,14 +191,16 @@ export function UsersTable() {
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     onClick={() => approve(user)}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#a3e635]/15 border border-[#a3e635]/25 px-2.5 sm:px-4 py-1.5 text-sm font-medium text-[#a3e635] hover:bg-[#a3e635]/25 transition-colors"
+                    aria-label={`Approve ${user.username}`}
+                    className="flex min-h-10 items-center gap-1.5 rounded-xl bg-accent/15 border border-accent/25 px-3 sm:px-4 py-1.5 text-sm font-medium text-accent hover:bg-accent/25 transition-colors"
                   >
                     <Check size={13} />
                     <span className="hidden sm:inline">Approve</span>
                   </button>
                   <button
                     onClick={() => deny(user)}
-                    className="flex items-center gap-1.5 rounded-xl bg-red-500/10 border border-red-500/20 px-2.5 sm:px-4 py-1.5 text-sm font-medium text-red-400 hover:bg-red-500/20 transition-colors"
+                    aria-label={`Deny ${user.username}`}
+                    className="flex min-h-10 items-center gap-1.5 rounded-xl bg-red-500/10 border border-red-500/20 px-3 sm:px-4 py-1.5 text-sm font-medium text-red-400 hover:bg-red-500/20 transition-colors"
                   >
                     <X size={13} />
                     <span className="hidden sm:inline">Deny</span>
@@ -217,32 +219,35 @@ export function UsersTable() {
           <div className="flex flex-col sm:flex-row gap-3">
             <input
               type="text"
+              aria-label="Username"
               placeholder="Username"
               value={newUsername}
               onChange={(e) => setNewUsername(e.target.value)}
-              className="flex-1 rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-2.5 text-text-primary placeholder:text-text-secondary/40 focus:outline-none focus:border-[#a3e635]/50 text-sm"
+              className="flex-1 rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-2.5 text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus:border-accent/50 text-sm"
             />
             <input
               type="password"
+              aria-label="Password"
               placeholder="Password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              className="flex-1 rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-2.5 text-text-primary placeholder:text-text-secondary/40 focus:outline-none focus:border-[#a3e635]/50 text-sm"
+              className="flex-1 rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-2.5 text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus:border-accent/50 text-sm"
             />
             <select
               value={newRole}
+              aria-label="Role"
               onChange={(e) => setNewRole(e.target.value as "user" | "admin")}
-              className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-2.5 text-text-primary focus:outline-none focus:border-[#a3e635]/50 text-sm"
+              className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-2.5 text-text-primary focus:outline-none focus:border-accent/50 text-sm"
             >
               <option value="user">User</option>
               <option value="admin">Admin</option>
             </select>
           </div>
-          {error && <p className="text-sm text-red-400">{error}</p>}
+          {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
           <button
             onClick={createUser}
             disabled={creating}
-            className="self-start rounded-xl bg-[#a3e635] hover:bg-[#bef264] text-black font-semibold px-5 py-2.5 text-sm transition-colors disabled:opacity-50"
+            className="self-start rounded-xl bg-accent hover:bg-accent-hover text-black font-semibold px-5 py-2.5 text-sm transition-colors disabled:opacity-50 max-sm:min-h-11"
           >
             {creating ? "Creating..." : "Create Account"}
           </button>
@@ -257,7 +262,7 @@ export function UsersTable() {
           </h2>
         </div>
         {active.length === 0 ? (
-          <div className="px-6 py-8 text-center text-text-secondary/40 text-sm">No active accounts yet.</div>
+          <div className="px-6 py-8 text-center text-text-secondary/75 text-sm">No active accounts yet.</div>
         ) : (
           <div className="divide-y divide-[var(--border)]">
             {active.map((user) => (
@@ -272,7 +277,7 @@ export function UsersTable() {
                       {/* Who pays for this account's generations, visible in the row
                           rather than behind a menu — and the control that changes it. */}
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
-                        <span className="text-xs text-text-secondary/50">
+                        <span className="text-xs text-text-secondary/75">
                           {new Date(user.createdAt).toLocaleDateString()}
                         </span>
                         <TierBadge
@@ -288,36 +293,40 @@ export function UsersTable() {
                   <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
                     <span className={`text-xs px-2 py-0.5 rounded-md font-medium ${
                       user.role === "admin"
-                        ? "bg-[#a3e635]/15 text-[#a3e635]"
-                        : "bg-[var(--chrome-surface-hover)] text-text-secondary/60"
+                        ? "bg-accent/15 text-accent"
+                        : "bg-[var(--chrome-surface-hover)] text-text-secondary/80"
                     }`}>
                       {user.role}
                     </span>
                     <button
                       onClick={() => editingId === user.id ? cancelEdit() : startEdit(user)}
                       title="Edit username or password"
-                      className={`p-1.5 rounded-lg transition-colors ${editingId === user.id ? "bg-[#a3e635]/15 text-[#a3e635]" : "hover:bg-[var(--chrome-surface-hover)] text-text-secondary/50 hover:text-text-primary"}`}
+                      aria-label={`Edit ${user.username}`}
+                      className={`flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg transition-colors ${editingId === user.id ? "bg-accent/15 text-accent" : "hover:bg-[var(--chrome-surface-hover)] text-text-secondary/75 hover:text-text-primary"}`}
                     >
                       <Pencil size={14} />
                     </button>
                     <button
                       onClick={() => toggleApproved(user)}
                       title="Deactivate account"
-                      className="p-1.5 rounded-lg hover:bg-[var(--chrome-surface-hover)] text-text-secondary/50 hover:text-amber-400 transition-colors"
+                      aria-label={`Deactivate ${user.username}`}
+                      className="flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg hover:bg-[var(--chrome-surface-hover)] text-text-secondary/80 hover:text-amber-400 transition-colors"
                     >
                       <UserCheck size={14} />
                     </button>
                     <button
                       onClick={() => toggleRole(user)}
                       title={user.role === "admin" ? "Demote to user" : "Promote to admin"}
-                      className="p-1.5 rounded-lg hover:bg-[var(--chrome-surface-hover)] text-text-secondary/50 hover:text-text-primary transition-colors"
+                      aria-label={user.role === "admin" ? `Demote ${user.username} to user` : `Promote ${user.username} to admin`}
+                      className="flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg hover:bg-[var(--chrome-surface-hover)] text-text-secondary/80 hover:text-text-primary transition-colors"
                     >
                       {user.role === "admin" ? <User size={14} /> : <ShieldCheck size={14} />}
                     </button>
                     <button
                       onClick={() => deleteUser(user.id, user.username)}
                       title="Delete user"
-                      className="p-1.5 rounded-lg hover:bg-red-500/20 text-text-secondary/50 hover:text-red-400 transition-colors"
+                      aria-label={`Delete ${user.username}`}
+                      className="flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg hover:bg-red-500/20 text-text-secondary/80 hover:text-red-400 transition-colors"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -338,25 +347,27 @@ export function UsersTable() {
                     <div className="flex flex-col sm:flex-row gap-3">
                       <input
                         type="text"
+                        aria-label="Username"
                         placeholder="Username"
                         value={editUsername}
                         onChange={(e) => setEditUsername(e.target.value)}
-                        className="flex-1 rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-2.5 text-text-primary placeholder:text-text-secondary/40 focus:outline-none focus:border-[#a3e635]/50 text-sm"
+                        className="flex-1 rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-2.5 text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus:border-accent/50 text-sm"
                       />
                       <input
                         type="password"
+                        aria-label="New password"
                         placeholder="New password (leave blank to keep)"
                         value={editPassword}
                         onChange={(e) => setEditPassword(e.target.value)}
-                        className="flex-1 rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-2.5 text-text-primary placeholder:text-text-secondary/40 focus:outline-none focus:border-[#a3e635]/50 text-sm"
+                        className="flex-1 rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-2.5 text-text-primary placeholder:text-text-secondary/75 focus:outline-none focus:border-accent/50 text-sm"
                       />
                     </div>
-                    {editError && <p className="text-sm text-red-400">{editError}</p>}
+                    {editError && <p role="alert" className="text-sm text-red-400">{editError}</p>}
                     <div className="flex gap-2">
                       <button
                         onClick={() => saveEdit(user)}
                         disabled={editSaving}
-                        className="rounded-xl bg-[#a3e635] hover:bg-[#bef264] text-black font-semibold px-4 py-2 text-sm transition-colors disabled:opacity-50"
+                        className="rounded-xl bg-accent hover:bg-accent-hover text-black font-semibold px-4 py-2 text-sm transition-colors disabled:opacity-50"
                       >
                         {editSaving ? "Saving..." : "Save"}
                       </button>

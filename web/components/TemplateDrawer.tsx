@@ -428,7 +428,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                             ) : (
                               <>
                                 <p className="text-text-secondary text-sm">No templates match your search</p>
-                                <button onClick={() => setSearch("")} className="mt-2 text-xs text-text-secondary/75 hover:text-text-secondary underline underline-offset-2 transition-colors">
+                                <button onClick={() => setSearch("")} className="mt-2 inline-flex min-h-10 items-center px-3 text-xs text-text-secondary/75 hover:text-text-secondary underline underline-offset-2 transition-colors">
                                   Clear search
                                 </button>
                               </>
@@ -467,7 +467,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                               {(search || category !== "all" || subcategory !== "all") && (
                                 <button
                                   onClick={() => { setSearch(""); setDebouncedSearch(""); setCategory("all"); setSubcategory("all"); restartList(); }}
-                                  className="mt-3 text-xs text-text-secondary/75 hover:text-text-secondary underline underline-offset-2 transition-colors"
+                                  className="mt-3 inline-flex min-h-10 items-center px-3 text-xs text-text-secondary/75 hover:text-text-secondary underline underline-offset-2 transition-colors"
                                 >
                                   Clear filters
                                 </button>

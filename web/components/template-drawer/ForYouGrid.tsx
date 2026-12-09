@@ -46,7 +46,7 @@ export default function ForYouGrid({
         <p className="text-text-secondary/75 text-xs mt-1 max-w-xs">{error}</p>
         <button
           onClick={onRetry}
-          className="mt-3 text-xs text-text-secondary/75 hover:text-text-secondary transition-colors underline underline-offset-2"
+          className="mt-3 inline-flex min-h-10 items-center px-3 text-xs text-text-secondary/75 hover:text-text-secondary transition-colors underline underline-offset-2"
         >
           Retry
         </button>

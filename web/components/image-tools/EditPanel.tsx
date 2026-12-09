@@ -8,10 +8,10 @@ import SelectionCanvas, { renderMask, type SelectMode, type Shape } from "./Sele
 
 type Picker = "colour" | "material" | "font" | "text" | "move" | null;
 
-const field = "w-full rounded-lg border border-[var(--chrome-border)] bg-[var(--chrome-surface)] px-3 py-2 text-base text-text-primary outline-none placeholder-text-secondary/40 sm:text-sm";
+const field = "w-full rounded-lg border border-[var(--chrome-border)] bg-[var(--chrome-surface)] px-3 py-2 text-base text-text-primary outline-none placeholder-text-secondary/75 sm:text-sm";
 const chip = (on: boolean) =>
-  `flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${on ? "border-accent/50 bg-accent/15 text-accent" : "border-white/10 bg-white/[0.04] text-text-primary hover:bg-white/[0.09]"}`;
-const mini = "rounded-lg border border-[var(--chrome-border)] px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary disabled:opacity-30";
+  `flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors max-sm:min-h-10 ${on ? "border-accent/50 bg-accent/15 text-accent" : "border-white/10 bg-white/[0.04] text-text-primary hover:bg-white/[0.09]"}`;
+const mini = "rounded-lg border border-[var(--chrome-border)] px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary disabled:opacity-40 max-sm:min-h-10";
 
 const MODES: { id: SelectMode; label: string; Icon: typeof Brush }[] = [
   { id: "objects", label: "Objects", Icon: ScanSearch },
@@ -97,7 +97,7 @@ export default function EditPanel({
     <div className="space-y-3">
       <div className="flex rounded-lg bg-white/[0.06] p-1 ring-1 ring-white/[0.06]">
         {MODES.map(({ id, label, Icon }) => (
-          <button key={id} onClick={() => chooseMode(id)} className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors ${mode === id ? "bg-white/15 text-white" : "text-text-secondary hover:text-text-primary"}`}>
+          <button key={id} onClick={() => chooseMode(id)} aria-pressed={mode === id} className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors max-sm:min-h-10 ${mode === id ? "bg-white/15 text-white" : "text-text-secondary hover:text-text-primary"}`}>
             <Icon size={13} /> {label}
           </button>
         ))}
@@ -123,7 +123,7 @@ export default function EditPanel({
       <div className="flex items-center gap-3 text-xs text-text-secondary">
         {mode === "brush" && (
           <label className="flex flex-1 items-center gap-2">
-            Brush <input type="range" min={0.02} max={0.2} step={0.01} value={brush} onChange={(e) => setBrush(Number(e.target.value))} className="flex-1 accent-[#a3e635]" />
+            Brush <input type="range" min={0.02} max={0.2} step={0.01} value={brush} onChange={(e) => setBrush(Number(e.target.value))} className="flex-1 accent-accent" />
           </label>
         )}
         {mode === "box" && <span className="flex-1">Drag a box around what to change.</span>}
@@ -147,7 +147,7 @@ export default function EditPanel({
           {picker === "colour" && (
             <div className="flex flex-wrap items-center gap-2">
               {COLOURS.map((c) => (
-                <button key={c.hex} title={c.name} aria-label={c.name} onClick={() => setAction({ kind: "colour", value: c.hex })} className={`h-7 w-7 rounded-md ring-2 ring-offset-2 ring-offset-[var(--surface)] ${action?.kind === "colour" && action.value === c.hex ? "ring-accent" : "ring-white/15"}`} style={{ background: c.hex }} />
+                <button key={c.hex} title={c.name} aria-label={c.name} onClick={() => setAction({ kind: "colour", value: c.hex })} aria-pressed={action?.kind === "colour" && action.value === c.hex} className={`h-7 w-7 max-sm:h-9 max-sm:w-9 rounded-md ring-2 ring-offset-2 ring-offset-[var(--surface)] ${action?.kind === "colour" && action.value === c.hex ? "ring-accent" : "ring-white/15"}`} style={{ background: c.hex }} />
               ))}
               <label className="flex items-center gap-1.5 text-xs text-text-secondary">
                 Other <input type="color" aria-label="Other colour" onChange={(e) => setAction({ kind: "colour", value: e.target.value })} className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0" />
@@ -170,14 +170,14 @@ export default function EditPanel({
           {picker === "move" && (
             <div className="space-y-1.5">
               <input className={field} maxLength={80} placeholder="What is it? e.g. the frog" value={action?.kind === "move" ? action.value : ""} onChange={(e) => setAction({ kind: "move", value: e.target.value })} />
-              <p className="text-xs text-text-secondary/60">Separates it into its own layer, so you can drag it around in the layers screen.</p>
+              <p className="text-xs text-text-secondary/80">Separates it into its own layer, so you can drag it around in the layers screen.</p>
             </div>
           )}
 
           {action && (
             <div className="flex items-center gap-2 rounded-xl border border-accent/30 bg-accent/10 px-3 py-2 text-xs text-accent">
               <span className="min-w-0 flex-1 truncate">{actionLabel(action)}</span>
-              <button aria-label="Clear the chosen change" onClick={() => { setAction(null); setPicker(null); }}><X size={14} /></button>
+              <button aria-label="Clear the chosen change" className="tap-target -my-1.5 -mr-1.5 flex h-8 w-8 items-center justify-center rounded-lg hover:bg-accent/15" onClick={() => { setAction(null); setPicker(null); }}><X size={14} /></button>
             </div>
           )}
         </>
@@ -194,13 +194,13 @@ export default function EditPanel({
         />
       )}
       <button
-        className="w-full rounded-xl bg-accent py-2.5 text-sm font-semibold text-black transition-opacity disabled:opacity-30"
+        className="w-full rounded-xl bg-accent py-2.5 text-sm font-semibold text-black transition-opacity disabled:opacity-40 max-sm:min-h-11"
         disabled={!ready}
         onClick={apply}
       >
         {action?.kind === "move" ? "Separate into a layer" : "Apply edit"}
       </button>
-      <p className="text-xs text-text-secondary/60">
+      <p className="text-xs text-text-secondary/80">
         {action?.kind === "move" ? "Saved as a layer stack in your gallery." : "Saved as a new image, at up to 2K. The original is kept."}
       </p>
     </div>

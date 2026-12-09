@@ -162,7 +162,7 @@ export default function BatchSelectBar({
             <span className="hidden md:inline">Delete</span>
           </button>
 
-          <p className="hidden lg:block pl-1 text-xs text-text-secondary/50 pointer-events-none whitespace-nowrap">ESC to cancel</p>
+          <p className="hidden lg:block pl-1 text-xs text-text-secondary/75 pointer-events-none whitespace-nowrap">ESC to cancel</p>
         </div>
       </div>
       <DeleteConfirmModal

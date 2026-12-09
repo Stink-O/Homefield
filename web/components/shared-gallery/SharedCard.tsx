@@ -232,12 +232,12 @@ const SharedCard = memo(function SharedCard({
             style={{ right: window.innerWidth - menuPos.x, top: menuPos.y + 4 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <p className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-text-secondary/50">
+            <p className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-text-secondary/75">
               Save to collection
             </p>
             <div className="border-t border-[var(--border)] mb-1" />
             {workspaces.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-text-secondary/50">No workspaces</p>
+              <p className="px-3 py-2 text-xs text-text-secondary/75">No workspaces</p>
             ) : (
               workspaces.map((ws) => (
                 <button
@@ -246,7 +246,7 @@ const SharedCard = memo(function SharedCard({
                   className="w-full flex items-center justify-between px-3 py-2 text-xs text-text-primary hover:bg-[var(--border)] transition-colors"
                 >
                   {ws.name}
-                  <ChevronRight size={11} className="text-text-secondary/40" />
+                  <ChevronRight size={11} className="text-text-secondary/75" />
                 </button>
               ))
             )}

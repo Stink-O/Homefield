@@ -45,7 +45,7 @@ export default function AgentKeyList({
   };
 
   if (status === "checking") {
-    return <p className="text-xs text-text-secondary/50">Checking for existing agents…</p>;
+    return <p className="text-xs text-text-secondary/75">Checking for existing agents…</p>;
   }
 
   if (status === "missing") {
@@ -63,7 +63,7 @@ export default function AgentKeyList({
 
   const live = keys.filter(isLiveKey);
   if (live.length === 0) {
-    return <p className="text-xs text-text-secondary/50">No agents connected yet.</p>;
+    return <p className="text-xs text-text-secondary/75">No agents connected yet.</p>;
   }
 
   return (
@@ -85,7 +85,7 @@ export default function AgentKeyList({
                 </code>
               )}
             </div>
-            <p className="mt-0.5 truncate text-xs text-text-secondary/50">
+            <p className="mt-0.5 truncate text-xs text-text-secondary/75">
               {describeDestination(key, workspaces)} · last used {timeAgo(key.lastUsedAt)}
               {key.status === "expired" && " · expired"}
             </p>

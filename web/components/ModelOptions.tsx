@@ -6,7 +6,7 @@ import { useApp } from "@/contexts/AppContext";
 import { THINKING_LEVELS, THINKING_MODELS, TRANSPARENCY_MODELS } from "@/lib/types";
 
 const pill = "flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors";
-const idle = "text-text-secondary/60 hover:text-text-primary hover:bg-[var(--border)]";
+const idle = "text-text-secondary/80 hover:text-text-primary hover:bg-[var(--border)]";
 
 /** Prompt-bar settings that only some models have. Renders nothing otherwise. */
 export default function ModelOptions() {

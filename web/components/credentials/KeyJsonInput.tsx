@@ -30,7 +30,7 @@ export default function KeyJsonInput({ value, onChange, label, disabled = false 
 
   return (
     <div>
-      <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary/50 mb-2">
+      <label className="block text-xs font-medium uppercase tracking-wider text-text-secondary/75 mb-2">
         {label}
       </label>
       <textarea
@@ -39,7 +39,7 @@ export default function KeyJsonInput({ value, onChange, label, disabled = false 
         disabled={disabled}
         spellCheck={false}
         placeholder={'{\n  "type": "service_account",\n  "project_id": "...",\n  ...\n}'}
-        className="w-full h-32 resize-none rounded-xl bg-white/[0.03] border border-[var(--border)] px-3.5 py-3 font-mono text-xs text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:border-accent/40 transition-colors disabled:opacity-50"
+        className="w-full h-32 resize-none rounded-xl bg-white/[0.03] border border-[var(--border)] px-3.5 py-3 font-mono text-xs text-text-primary placeholder:text-text-secondary/70 focus:outline-none focus:border-accent/40 transition-colors disabled:opacity-50"
       />
       <div className="mt-2 flex items-center gap-2">
         <button
@@ -51,7 +51,7 @@ export default function KeyJsonInput({ value, onChange, label, disabled = false 
           <Upload size={13} /> Upload .json
         </button>
         <input ref={fileRef} type="file" accept=".json,application/json" className="hidden" onChange={handleFile} />
-        <span className="text-xs text-text-secondary/40">Pasted keys never leave this server.</span>
+        <span className="text-xs text-text-secondary/75">Pasted keys never leave this server.</span>
       </div>
     </div>
   );

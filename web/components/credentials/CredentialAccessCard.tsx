@@ -87,7 +87,7 @@ function Card({ view, onManage }: { view: CardView; onManage: () => void }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm text-text-primary">{view.title}</p>
-        {view.subtitle && <p className="truncate text-xs text-text-secondary/50">{view.subtitle}</p>}
+        {view.subtitle && <p className="truncate text-xs text-text-secondary/75">{view.subtitle}</p>}
       </div>
       {view.action && (
         <button
@@ -117,7 +117,7 @@ export default function CredentialAccessCard({ isAdmin, keyConfigured, onManage 
         <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--border)]">
           <KeyRound size={15} className="text-text-secondary" />
         </span>
-        <p className="text-sm text-text-secondary/50">Checking generation access…</p>
+        <p className="text-sm text-text-secondary/75">Checking generation access…</p>
       </div>
     );
   }

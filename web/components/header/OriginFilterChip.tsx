@@ -74,7 +74,7 @@ export default function OriginFilterChip() {
                 <p className={`text-sm ${o.id === state.originFilter ? AGENT_TEXT : "text-text-primary"}`}>
                   {o.label}
                 </p>
-                <p className="text-[11px] text-text-secondary/60">{o.hint}</p>
+                <p className="text-[11px] text-text-secondary/80">{o.hint}</p>
               </div>
               {o.id === state.originFilter && <Check size={12} className={`${AGENT_TEXT} shrink-0`} />}
             </button>

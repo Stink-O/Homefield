@@ -290,7 +290,7 @@ export default function SharedGallery({
         {allPhotos.length === 0 && (
           loading ? (
             <div className="flex items-center justify-center min-h-[60vh]">
-              <svg className="animate-spin text-text-secondary/30" width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <svg className="animate-spin text-text-secondary/55" width="24" height="24" viewBox="0 0 24 24" fill="none">
                 <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeOpacity="0.25" />
                 <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
               </svg>
@@ -305,8 +305,8 @@ export default function SharedGallery({
                 </svg>
               </div>
               <div className="text-center space-y-1.5">
-                <p className="text-sm font-medium text-text-secondary/70">Nothing here yet</p>
-                <p className="text-xs text-text-secondary/40 max-w-[240px] leading-relaxed">
+                <p className="text-sm font-medium text-text-secondary/88">Nothing here yet</p>
+                <p className="text-xs text-text-secondary/75 max-w-[240px] leading-relaxed">
                   Generate something below to be the first to share with everyone.
                 </p>
               </div>

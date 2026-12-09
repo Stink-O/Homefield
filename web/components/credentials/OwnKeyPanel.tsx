@@ -33,7 +33,7 @@ export default function OwnKeyPanel({ status, loading, busy, onSave, onClear, se
   const [showForm, setShowForm] = useState(false);
 
   if (loading && !status) {
-    return <p className="text-sm text-text-secondary/50">Checking your access…</p>;
+    return <p className="text-sm text-text-secondary/75">Checking your access…</p>;
   }
   if (!status) {
     return <p className="text-sm text-red-400">Could not load your credential status.</p>;
@@ -70,7 +70,7 @@ export default function OwnKeyPanel({ status, loading, busy, onSave, onClear, se
           <Ban size={16} className="mt-0.5 flex-shrink-0 text-red-400" />
           <div>
             <p className="text-sm text-text-primary">{meta.selfSummary}</p>
-            <p className="mt-1 text-xs text-text-secondary/60">
+            <p className="mt-1 text-xs text-text-secondary/80">
               Ask an administrator of this instance to restore your access. Adding your own key
               would not change this.
             </p>
@@ -86,13 +86,13 @@ export default function OwnKeyPanel({ status, loading, busy, onSave, onClear, se
   return (
     <div className={secondary ? "mt-5 border-t border-[var(--border)] pt-5" : ""}>
       {secondary && (
-        <p className="mb-3 text-xs font-medium uppercase tracking-wider text-text-secondary/50">Your own key</p>
+        <p className="mb-3 text-xs font-medium uppercase tracking-wider text-text-secondary/75">Your own key</p>
       )}
 
       {/* Current standing. Stated as policy, never as something to change here. */}
       <div className="mb-4 rounded-xl border border-[var(--border)] bg-white/[0.03] px-3.5 py-3">
         <p className="text-sm text-text-primary">{meta.selfSummary}</p>
-        <p className="mt-1 text-xs text-text-secondary/50">
+        <p className="mt-1 text-xs text-text-secondary/75">
           Access tier: {meta.label} · set by an administrator
         </p>
         {status.access === "shared" && !status.canGenerate && (
@@ -111,7 +111,7 @@ export default function OwnKeyPanel({ status, loading, busy, onSave, onClear, se
             <p className="truncate text-sm text-text-primary">
               {status.clientEmail ? `Your key: ${status.clientEmail}` : "Your key is on file"}
             </p>
-            <p className="truncate text-xs text-text-secondary/50">
+            <p className="truncate text-xs text-text-secondary/75">
               {status.projectId ? `Project ${status.projectId}` : "Stored securely, encrypted"}
               {updated ? ` · added ${updated}` : ""}
             </p>
@@ -124,7 +124,7 @@ export default function OwnKeyPanel({ status, loading, busy, onSave, onClear, se
           <AlertTriangle size={16} className="mt-0.5 flex-shrink-0 text-amber-400" />
           <div>
             <p className="text-sm text-text-primary">You cannot generate until you add a key.</p>
-            <p className="mt-1 text-xs text-text-secondary/60">
+            <p className="mt-1 text-xs text-text-secondary/80">
               An administrator put your account on its own Google project, so generations bill to
               you rather than to this instance.
             </p>
@@ -174,11 +174,11 @@ export default function OwnKeyPanel({ status, loading, busy, onSave, onClear, se
               <button
                 onClick={clear}
                 disabled={busy}
-                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs text-text-secondary/60 transition-colors hover:text-red-400 disabled:opacity-40"
+                className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs text-text-secondary/80 transition-colors hover:text-red-400 disabled:opacity-40"
               >
                 <Trash2 size={13} /> Remove my key
               </button>
-              <p className="mt-1 text-center text-[11px] text-text-secondary/40">
+              <p className="mt-1 text-center text-[11px] text-text-secondary/75">
                 {status.access === "own"
                   ? "Removing it stops your generations until you add another key."
                   : "Removing it puts your generations back on the instance key."}

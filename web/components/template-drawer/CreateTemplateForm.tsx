@@ -106,12 +106,12 @@ export default function CreateTemplateForm({
         {/* Image upload zone */}
         <div>
           <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
-            Image <span className="text-[#a3e635]">*</span>
+            Image <span className="text-accent">*</span>
           </label>
           <div
             className={`relative rounded-xl border-2 border-dashed overflow-hidden transition-all duration-150 cursor-pointer ${
               dragOver
-                ? "border-[#a3e635]/60 bg-[#a3e635]/5"
+                ? "border-accent/60 bg-accent/5"
                 : formErrors.image
                 ? "border-red-500/50 bg-red-500/5"
                 : "border-[var(--chrome-border)] bg-[var(--chrome-surface)] hover:border-[var(--chrome-border-strong)] hover:bg-[var(--chrome-surface)]"
@@ -135,10 +135,10 @@ export default function CreateTemplateForm({
                 </div>
               </div>
             ) : (
-              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-text-secondary/50 pointer-events-none">
-                <Upload size={22} className={dragOver ? "text-[#a3e635]" : ""} />
+              <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-text-secondary/75 pointer-events-none">
+                <Upload size={22} className={dragOver ? "text-accent" : ""} />
                 <p className="text-sm font-medium">Click to upload or drag and drop</p>
-                <p className="text-xs text-text-secondary/30">Or paste an image (Ctrl+V) — including generated images</p>
+                <p className="text-xs text-text-secondary/55">Or paste an image (Ctrl+V) — including generated images</p>
               </div>
             )}
           </div>
@@ -159,7 +159,7 @@ export default function CreateTemplateForm({
         {/* Title */}
         <div>
           <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
-            Title <span className="text-[#a3e635]">*</span>
+            Title <span className="text-accent">*</span>
           </label>
           <input
             type="text"
@@ -171,7 +171,7 @@ export default function CreateTemplateForm({
               }
             }}
             placeholder="Give your template a name"
-            className={`w-full rounded-lg border bg-[var(--chrome-surface)] px-4 py-2.5 text-sm text-text-primary placeholder-text-secondary/40 outline-none transition-colors ${
+            className={`w-full rounded-lg border bg-[var(--chrome-surface)] px-4 py-2.5 text-sm text-text-primary placeholder-text-secondary/75 outline-none transition-colors ${
               formErrors.title ? "border-red-500/50 focus:border-red-500/70" : "border-[var(--chrome-border)] focus:border-[var(--chrome-border-strong)]"
             }`}
           />
@@ -180,14 +180,14 @@ export default function CreateTemplateForm({
               ? <p className="text-xs text-red-400">{formErrors.title}</p>
               : <span />
             }
-            <span className="text-[11px] text-text-secondary/40 tabular-nums">{formTitle.length}/60</span>
+            <span className="text-[11px] text-text-secondary/75 tabular-nums">{formTitle.length}/60</span>
           </div>
         </div>
 
         {/* Description */}
         <div>
           <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
-            Description <span className="text-text-secondary/40 font-normal normal-case tracking-normal">optional</span>
+            Description <span className="text-text-secondary/75 font-normal normal-case tracking-normal">optional</span>
           </label>
           <input
             type="text"
@@ -196,17 +196,17 @@ export default function CreateTemplateForm({
               if (e.target.value.length <= 150) setFormDescription(e.target.value);
             }}
             placeholder="What does this template do?"
-            className="w-full rounded-lg border border-[var(--chrome-border)] bg-[var(--chrome-surface)] px-4 py-2.5 text-sm text-text-primary placeholder-text-secondary/40 outline-none focus:border-[var(--chrome-border-strong)] transition-colors"
+            className="w-full rounded-lg border border-[var(--chrome-border)] bg-[var(--chrome-surface)] px-4 py-2.5 text-sm text-text-primary placeholder-text-secondary/75 outline-none focus:border-[var(--chrome-border-strong)] transition-colors"
           />
           <div className="flex justify-end mt-1">
-            <span className="text-[11px] text-text-secondary/40 tabular-nums">{formDescription.length}/150</span>
+            <span className="text-[11px] text-text-secondary/75 tabular-nums">{formDescription.length}/150</span>
           </div>
         </div>
 
         {/* Prompt content */}
         <div>
           <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
-            Prompt <span className="text-[#a3e635]">*</span>
+            Prompt <span className="text-accent">*</span>
           </label>
           <textarea
             value={formContent}
@@ -217,16 +217,16 @@ export default function CreateTemplateForm({
             }}
             placeholder="The full prompt text that will be loaded into the command bar..."
             rows={6}
-            className={`w-full rounded-lg border bg-[var(--chrome-surface)] px-4 py-3 text-sm text-text-primary placeholder-text-secondary/40 outline-none resize-none transition-colors leading-relaxed ${
+            className={`w-full rounded-lg border bg-[var(--chrome-surface)] px-4 py-3 text-sm text-text-primary placeholder-text-secondary/75 outline-none resize-none transition-colors leading-relaxed ${
               formErrors.content ? "border-red-500/50 focus:border-red-500/70" : "border-[var(--chrome-border)] focus:border-[var(--chrome-border-strong)]"
             }`}
           />
           <div className="flex justify-between mt-1">
             {formErrors.content
               ? <p className="text-xs text-red-400">{formErrors.content}</p>
-              : <span className="text-xs text-text-secondary/40">Minimum 20 characters</span>
+              : <span className="text-xs text-text-secondary/75">Minimum 20 characters</span>
             }
-            <span className="text-[11px] text-text-secondary/40 tabular-nums">{formContent.length}</span>
+            <span className="text-[11px] text-text-secondary/75 tabular-nums">{formContent.length}</span>
           </div>
         </div>
 
@@ -243,7 +243,7 @@ export default function CreateTemplateForm({
           <button
             onClick={handleSaveTemplate}
             disabled={saving}
-            className="flex-1 rounded-lg bg-[#a3e635] hover:bg-[#bef264] disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-black transition-colors"
+            className="flex-1 rounded-lg bg-accent hover:bg-accent-hover disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-black transition-colors"
           >
             {saving ? "Saving..." : "Save Template"}
           </button>

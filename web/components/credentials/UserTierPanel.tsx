@@ -55,10 +55,10 @@ export default function UserTierPanel({ userId, username, access, hasOwnKey, onS
   return (
     <div className="flex flex-col gap-3 border-t border-[var(--chrome-border)] px-4 sm:px-6 pt-4 pb-4">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wider text-text-secondary/60">
+        <p className="text-xs font-semibold uppercase tracking-wider text-text-secondary/80">
           Generation credentials
         </p>
-        <p className="mt-1 text-xs text-text-secondary/50">
+        <p className="mt-1 text-xs text-text-secondary/75">
           Who pays for {username}&apos;s generations. Only an admin can set this.
         </p>
       </div>
@@ -73,25 +73,25 @@ export default function UserTierPanel({ userId, username, access, hasOwnKey, onS
               onClick={() => setChoice(tier)}
               className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors ${
                 selected
-                  ? "border-[#a3e635]/40 bg-[#a3e635]/10"
+                  ? "border-accent/40 bg-accent/10"
                   : "border-[var(--chrome-border)] bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)]"
               }`}
             >
               <span
                 className={`mt-0.5 h-3.5 w-3.5 shrink-0 rounded-full border ${
-                  selected ? "border-[#a3e635] bg-[#a3e635]" : "border-text-secondary/40"
+                  selected ? "border-accent bg-accent" : "border-text-secondary/40"
                 }`}
               />
               <span className="min-w-0">
                 <span className="flex items-center gap-2">
                   <span className="text-sm font-medium text-text-primary">{meta.label}</span>
                   {tier === access && (
-                    <span className="rounded-md bg-[var(--chrome-surface-hover)] px-2 py-0.5 text-[10px] uppercase tracking-wider text-text-secondary/60">
+                    <span className="rounded-md bg-[var(--chrome-surface-hover)] px-2 py-0.5 text-[10px] uppercase tracking-wider text-text-secondary/80">
                       current
                     </span>
                   )}
                 </span>
-                <span className="mt-0.5 block text-xs leading-relaxed text-text-secondary/60">
+                <span className="mt-0.5 block text-xs leading-relaxed text-text-secondary/80">
                   {meta.consequence}
                 </span>
               </span>
@@ -105,20 +105,20 @@ export default function UserTierPanel({ userId, username, access, hasOwnKey, onS
           className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 ${
             effect.severity === "warn"
               ? "border-amber-500/25 bg-amber-500/10 text-amber-200"
-              : "border-[var(--chrome-border)] bg-[var(--chrome-surface)] text-text-secondary/70"
+              : "border-[var(--chrome-border)] bg-[var(--chrome-surface)] text-text-secondary/88"
           }`}
         >
           {effect.severity === "warn" ? (
             <AlertTriangle size={14} className="mt-0.5 shrink-0 text-amber-400" />
           ) : (
-            <Info size={14} className="mt-0.5 shrink-0 text-text-secondary/50" />
+            <Info size={14} className="mt-0.5 shrink-0 text-text-secondary/75" />
           )}
           <p className="text-xs leading-relaxed">{effect.text}</p>
         </div>
       )}
 
       {!dirty && hasOwnKey && (
-        <p className="text-xs text-text-secondary/40">
+        <p className="text-xs text-text-secondary/75">
           {username} has their own key on file.
         </p>
       )}
@@ -129,7 +129,7 @@ export default function UserTierPanel({ userId, username, access, hasOwnKey, onS
         <button
           onClick={apply}
           disabled={saving || !dirty}
-          className="rounded-xl bg-[#a3e635] px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-[#bef264] disabled:opacity-50"
+          className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-accent-hover disabled:opacity-50"
         >
           {saving ? "Applying..." : "Apply tier"}
         </button>

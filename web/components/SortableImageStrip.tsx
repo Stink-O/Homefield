@@ -143,8 +143,8 @@ export function SortableImageStrip({
   const activeImage = activeId ? images.find((img) => img.id === activeId) : null;
 
   const addButtonClass = variant === "desktop"
-    ? "flex-shrink-0 h-14 w-14 flex items-center justify-center rounded-lg border border-dashed border-white/15 text-text-secondary/30 hover:border-white/30 hover:text-text-secondary/60 transition-colors"
-    : "flex-shrink-0 h-14 w-14 flex items-center justify-center rounded-lg border border-dashed text-text-secondary/30 hover:text-text-secondary/60 transition-colors border-[var(--chrome-border-strong)] hover:border-[var(--chrome-border-strong)]";
+    ? "flex-shrink-0 h-14 w-14 flex items-center justify-center rounded-lg border border-dashed border-white/15 text-text-secondary/55 hover:border-white/30 hover:text-text-secondary/80 transition-colors"
+    : "flex-shrink-0 h-14 w-14 flex items-center justify-center rounded-lg border border-dashed text-text-secondary/55 hover:text-text-secondary/80 transition-colors border-[var(--chrome-border-strong)] hover:border-[var(--chrome-border-strong)]";
 
   return (
     <DndContext
@@ -184,7 +184,7 @@ export function SortableImageStrip({
             <Plus size={16} />
           </button>
         )}
-        <span className="text-[10px] text-text-secondary/40 flex-shrink-0 pl-1 whitespace-nowrap">
+        <span className="text-[10px] text-text-secondary/75 flex-shrink-0 pl-1 whitespace-nowrap">
           {images.length}/{maxImages}
           {atLimit && " — limit reached"}
         </span>

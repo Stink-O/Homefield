@@ -32,9 +32,9 @@ export default function ForYouGrid({
   if (error === "not-enough") {
     return (
       <div className="flex flex-col items-center justify-center h-full text-center py-20">
-        <Sparkles size={32} className="text-text-secondary/20 mb-3" />
+        <Sparkles size={32} className="text-text-secondary/45 mb-3" />
         <p className="text-text-secondary text-sm">Not enough history yet</p>
-        <p className="text-text-secondary/40 text-xs mt-1">Generate a few images first — suggestions will appear here</p>
+        <p className="text-text-secondary/75 text-xs mt-1">Generate a few images first — suggestions will appear here</p>
       </div>
     );
   }
@@ -43,10 +43,10 @@ export default function ForYouGrid({
     return (
       <div className="flex flex-col items-center justify-center h-full text-center py-20">
         <p className="text-text-secondary text-sm">Could not load suggestions</p>
-        <p className="text-text-secondary/40 text-xs mt-1 max-w-xs">{error}</p>
+        <p className="text-text-secondary/75 text-xs mt-1 max-w-xs">{error}</p>
         <button
           onClick={onRetry}
-          className="mt-3 text-xs text-text-secondary/50 hover:text-text-secondary transition-colors underline underline-offset-2"
+          className="mt-3 text-xs text-text-secondary/75 hover:text-text-secondary transition-colors underline underline-offset-2"
         >
           Retry
         </button>

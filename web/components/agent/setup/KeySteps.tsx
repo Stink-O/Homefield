@@ -86,7 +86,7 @@ export function StepConnect({ token, origin }: { token: string; origin: string }
             type="button"
             onClick={() => setClient(c)}
             className={`flex-1 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
-              client === c ? `bg-accent/15 ${AGENT_TEXT}` : "text-text-secondary/60 hover:text-text-secondary"
+              client === c ? `bg-accent/15 ${AGENT_TEXT}` : "text-text-secondary/80 hover:text-text-secondary"
             }`}
           >
             {c}
@@ -100,7 +100,7 @@ export function StepConnect({ token, origin }: { token: string; origin: string }
             label="Run this in your terminal"
             value={`claude mcp add --transport http homefield ${endpoint} --header "Authorization: Bearer ${token}"`}
           />
-          <p className="text-xs text-text-secondary/60 leading-relaxed">
+          <p className="text-xs text-text-secondary/80 leading-relaxed">
             Claude Code accepts a local address, so this works against a machine on your own network.
             Check it landed with <code className="font-mono text-text-secondary">claude mcp list</code>.
           </p>
@@ -121,7 +121,7 @@ export function StepConnect({ token, origin }: { token: string; origin: string }
             addresses. A remote MCP server has to be a public HTTPS URL, so a HomeField running at
             home cannot be added directly.
           </Callout>
-          <p className="text-xs text-text-secondary/60 leading-relaxed">
+          <p className="text-xs text-text-secondary/80 leading-relaxed">
             The way around it is <code className="font-mono text-text-secondary">npx mcp-remote</code>,
             a bridge that runs on your own machine and can reach this instance. Add this to
             <span className="text-text-secondary"> claude_desktop_config.json</span> and restart the app.
@@ -140,7 +140,7 @@ export function StepConnect({ token, origin }: { token: string; origin: string }
   }
 }`}
           />
-          <p className="text-xs text-text-secondary/60 leading-relaxed">
+          <p className="text-xs text-text-secondary/80 leading-relaxed">
             claude.ai in the browser has no local bridge: connecting it needs this instance published at a
             real HTTPS hostname, through a tunnel or a reverse proxy with a certificate.
           </p>
@@ -151,7 +151,7 @@ export function StepConnect({ token, origin }: { token: string; origin: string }
         <div className="space-y-4">
           <CopyBlock label="MCP endpoint (Streamable HTTP)" value={endpoint} />
           <CopyBlock label="Authorization header" value={`Authorization: Bearer ${token}`} />
-          <p className="text-xs text-text-secondary/60 leading-relaxed">
+          <p className="text-xs text-text-secondary/80 leading-relaxed">
             Any client that speaks MCP over HTTP and can send a static header will work. Send the header on
             every request; there is no login or refresh step.
           </p>
@@ -207,13 +207,13 @@ export function StepConfirm({
           {connected ? (
             <CheckCircle2 size={18} className="flex-shrink-0 text-accent" />
           ) : (
-            <Loader2 size={18} className="flex-shrink-0 animate-spin text-text-secondary/50" />
+            <Loader2 size={18} className="flex-shrink-0 animate-spin text-text-secondary/75" />
           )}
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium text-text-primary">
               {connected ? "Connected" : "Waiting for the first call"}
             </p>
-            <p className="mt-0.5 text-xs text-text-secondary/60">
+            <p className="mt-0.5 text-xs text-text-secondary/80">
               {connected ? `Last used ${timeAgo(summary?.lastUsedAt)}` : "Nothing has used this key yet."}
             </p>
           </div>
@@ -232,7 +232,7 @@ export function StepConfirm({
           <div className="flex items-center justify-between">
             <span className="text-xs text-text-secondary">Images today</span>
             <span className="text-xs font-semibold text-text-primary">
-              {used} <span className="text-text-secondary/50">/ {limit ?? "unlimited"}</span>
+              {used} <span className="text-text-secondary/75">/ {limit ?? "unlimited"}</span>
             </span>
           </div>
           {limit ? (

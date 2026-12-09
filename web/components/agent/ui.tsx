@@ -27,16 +27,16 @@ export function TextField({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-medium uppercase tracking-wider text-text-secondary/50">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-wider text-text-secondary/75">{label}</span>
       <input
         type="text"
         value={value}
         maxLength={maxLength}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-2 w-full rounded-xl border border-[var(--border)] bg-white/[0.03] px-3 py-2.5 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary/40 focus:border-accent/50"
+        className="mt-2 w-full rounded-xl border border-[var(--border)] bg-white/[0.03] px-3 py-2.5 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary/75 focus:border-accent/50"
       />
-      {hint && <span className="mt-2 block text-xs text-text-secondary/50">{hint}</span>}
+      {hint && <span className="mt-2 block text-xs text-text-secondary/75">{hint}</span>}
     </label>
   );
 }
@@ -65,7 +65,7 @@ export function OptionCard({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-text-primary">{title}</span>
-          <span className="mt-0.5 block text-xs text-text-secondary/70 leading-relaxed">{description}</span>
+          <span className="mt-0.5 block text-xs text-text-secondary/88 leading-relaxed">{description}</span>
         </span>
       </button>
       {selected && children && <div className="mt-3 pl-7">{children}</div>}
@@ -100,7 +100,7 @@ export function CheckOption({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium text-text-primary">{title}</span>
-        <span className="mt-0.5 block text-xs text-text-secondary/70 leading-relaxed">{description}</span>
+        <span className="mt-0.5 block text-xs text-text-secondary/88 leading-relaxed">{description}</span>
         {warning && (
           <span className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-500 leading-relaxed">
             <AlertTriangle size={12} className="mt-0.5 flex-shrink-0" />
@@ -123,7 +123,7 @@ export function SegmentedRow<T extends string>({
 }) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/50">{label}</p>
+      <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/75">{label}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {options.map((opt) => (
           <button
@@ -152,7 +152,7 @@ export function CopyBlock({ value, label }: { value: string; label?: string }) {
   };
   return (
     <div>
-      {label && <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-secondary/50">{label}</p>}
+      {label && <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-secondary/75">{label}</p>}
       <div className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-white/[0.03] p-3">
         <code className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-text-primary">
           {value}

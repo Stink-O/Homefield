@@ -64,26 +64,29 @@ export default function ShimmerPlaceholder({ prompt, startedAt, failed, errorMes
       <div className="relative w-full h-full overflow-hidden bg-red-500/[0.06]">
         <div className="absolute inset-0 ring-1 ring-inset ring-red-500/20" />
         <div className="absolute inset-0 flex flex-col items-center justify-center p-4 gap-2">
-          <AlertCircle size={16} className="text-red-400/50 shrink-0" />
-          <p className="text-center text-xs text-text-secondary/88 line-clamp-2 max-w-[80%]">
+          <AlertCircle size={18} className="text-red-400 shrink-0" />
+          <p
+            className="text-center text-xs text-text-primary/90 line-clamp-3 max-w-[85%]"
+            title={errorMessage || undefined}
+          >
             {errorMessage || "Generation failed"}
           </p>
           <div className="mt-1 flex items-center gap-2">
             {onRetry && (
               <button
                 onClick={onRetry}
-                className="tap-target flex items-center justify-center gap-1.5 rounded-lg bg-[var(--chrome-surface)] px-3 py-1.5 text-[11px] font-medium text-text-secondary transition-colors hover:bg-[var(--chrome-surface-hover)] hover:text-text-primary"
+                className="tap-target flex items-center justify-center gap-1.5 rounded-lg bg-[var(--chrome-surface-hover)] px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-[var(--chrome-border-strong)]"
               >
-                <RefreshCw size={11} />
+                <RefreshCw size={12} />
                 Retry
               </button>
             )}
             {onCancel && (
               <button
                 onClick={onCancel}
-                className="tap-target flex items-center justify-center gap-1.5 rounded-lg bg-[var(--chrome-surface)] px-3 py-1.5 text-[11px] font-medium text-text-secondary transition-colors hover:bg-[var(--chrome-surface-hover)] hover:text-text-primary"
+                className="tap-target flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-[var(--chrome-surface)] hover:text-text-primary"
               >
-                <X size={11} />
+                <X size={12} />
                 Dismiss
               </button>
             )}

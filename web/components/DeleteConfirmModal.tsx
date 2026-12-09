@@ -41,7 +41,7 @@ export default function DeleteConfirmModal({ open, count = 1, onConfirm, onCance
             transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}
             className="fixed inset-0 z-[501] flex items-center justify-center pointer-events-none p-4 outline-none"
           >
-            <div className="pointer-events-auto glass rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-[var(--border)]">
+            <div className="pointer-events-auto rounded-2xl border border-[var(--border)] bg-surface-elevated p-6 max-w-sm w-full shadow-2xl">
               <div className="flex items-center gap-3 mb-1">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-500/15">
                   <Trash2 size={16} className="text-red-400" />

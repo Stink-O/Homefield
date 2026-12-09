@@ -45,7 +45,7 @@ export default function ErrorToasts({ toasts, onDismiss, tone = "error" }: Error
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`pointer-events-auto flex items-start gap-2 rounded-xl border bg-surface-elevated pl-4 pr-1.5 py-2.5 shadow-lg sm:max-w-sm ${
+          className={`pointer-events-auto flex items-center gap-2 rounded-xl border bg-surface-elevated pl-4 pr-1.5 py-1.5 shadow-lg sm:max-w-sm ${
             tone === "error" ? "border-red-500/40" : "border-[var(--chrome-border-strong)]"
           }`}
         >

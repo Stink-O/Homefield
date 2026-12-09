@@ -120,7 +120,7 @@ export default function SharedLightbox({
   const infoPanel = (
     <>
       {/* Mobile action bar */}
-      <div className="sm:hidden bg-surface px-6 py-5 rounded-t-2xl" onClick={(e) => e.stopPropagation()}>
+      <div className="sm:hidden bg-surface px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] rounded-t-2xl" onClick={(e) => e.stopPropagation()}>
         {/* Author */}
         <div className="flex items-center gap-2 mb-4">
           <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-500/20 text-sm font-semibold text-amber-500 shrink-0">
@@ -170,7 +170,7 @@ export default function SharedLightbox({
               <span className="text-xs text-text-secondary/92 font-medium">{deleteConfirm ? "Confirm?" : "Delete"}</span>
             </button>
           )}
-          <button onClick={() => setSeeAll((v) => !v)} className="flex flex-col items-center gap-2">
+          <button onClick={() => setSeeAll((v) => !v)} aria-expanded={seeAll} className="flex flex-col items-center gap-2">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--border)]">
               <Info size={22} className={seeAll ? "text-accent" : "text-text-primary"} />
             </div>
@@ -217,7 +217,7 @@ export default function SharedLightbox({
       </div>
 
       {/* Desktop info panel */}
-      <div className="hidden sm:flex w-72 h-full flex-shrink-0 flex-col overflow-y-auto bg-surface border-l border-[var(--border)]" onClick={(e) => e.stopPropagation()}>
+      <div className="hidden sm:flex w-full h-full flex-shrink-0 flex-col overflow-y-auto bg-surface" onClick={(e) => e.stopPropagation()}>
         <div className="p-5 space-y-5 flex flex-col flex-1">
 
           {/* Author */}
@@ -235,8 +235,8 @@ export default function SharedLightbox({
           <div>
             <div className="flex items-center">
               <SlidersHorizontal size={11} className="text-text-secondary/75" />
-              <span className="text-[10px] uppercase tracking-wide text-text-secondary/80 font-medium flex-1 ml-1.5">PROMPT</span>
-              <button onClick={handleCopyPanel} className="rounded-md border border-[var(--border)] bg-[var(--border)] px-2 py-0.5 text-[10px] text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1">
+              <span className="text-[11px] uppercase tracking-wide text-text-secondary/80 font-medium flex-1 ml-1.5">Prompt</span>
+              <button onClick={handleCopyPanel} className="rounded-md border border-[var(--border)] bg-[var(--border)] px-2.5 py-1 text-[11px] text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1">
                 {copiedPanel ? <Check size={10} /> : <Copy size={10} />}
                 {copiedPanel ? "Copied" : "Copy"}
               </button>
@@ -260,7 +260,7 @@ export default function SharedLightbox({
           <div>
             <div className="flex items-center mb-2">
               <Info size={11} className="text-text-secondary/75" />
-              <span className="text-[10px] uppercase tracking-wide text-text-secondary/80 font-medium ml-1.5">INFORMATION</span>
+              <span className="text-[11px] uppercase tracking-wide text-text-secondary/80 font-medium ml-1.5">Information</span>
             </div>
             <div>
               <div className="flex justify-between items-center py-2 border-b border-[var(--border)]">
@@ -290,29 +290,31 @@ export default function SharedLightbox({
                       <span className="text-xs text-text-secondary mt-1">References ({image.referenceImageDataUrls.length})</span>
                       <div className="flex flex-wrap gap-1 justify-end max-w-[60%]">
                         {image.referenceImageDataUrls.map((url, i) => (
-                          <img
+                          <button
                             key={i}
-                            src={url}
-                            alt={`Reference ${i + 1}`}
-                            className="h-8 w-8 rounded object-cover cursor-pointer hover:ring-2 hover:ring-[var(--chrome-border-strong)] transition-all"
+                            type="button"
                             onClick={() => setRefPreviewIndex(i)}
                             title={`View reference ${i + 1}`}
-                          />
+                            aria-label={`View reference ${i + 1}`}
+                            className="h-8 w-8 overflow-hidden rounded hover:ring-2 hover:ring-[var(--chrome-border-strong)] transition-all"
+                          >
+                            <img src={url} alt="" className="h-full w-full object-cover" />
+                          </button>
                         ))}
                       </div>
                     </div>
                   )}
                 </>
               )}
-              <div className="flex justify-between items-center py-2 cursor-pointer hover:opacity-80 transition-opacity" onClick={() => setSeeAll((v) => !v)}>
-                <span className="text-xs text-text-secondary">See all</span>
+              <button type="button" aria-expanded={seeAll} className="flex w-full justify-between items-center py-2 hover:opacity-80 transition-opacity" onClick={() => setSeeAll((v) => !v)}>
+                <span className="text-xs text-text-secondary">{seeAll ? "Show less" : "See all"}</span>
                 <ChevronDown size={13} className="text-text-secondary transition-transform" style={{ transform: seeAll ? "rotate(180deg)" : "rotate(0deg)" }} />
-              </div>
+              </button>
             </div>
           </div>
 
           <div className="mt-auto pt-4 border-t border-[var(--border)] flex flex-col gap-2">
-            <button onClick={handleDownload} className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2 text-xs text-text-secondary hover:text-text-primary transition-colors">
+            <button onClick={handleDownload} className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-xs text-text-secondary hover:text-text-primary transition-colors">
               <Download size={13} />
               Download
             </button>
@@ -320,7 +322,7 @@ export default function SharedLightbox({
               <ImagePlus size={13} />
               Use as reference
             </button>
-            <button onClick={handleRestorePanel} className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2 text-xs text-text-secondary hover:text-text-primary transition-colors">
+            <button onClick={handleRestorePanel} className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-xs text-text-secondary hover:text-text-primary transition-colors">
               <Wand2 size={13} />
               Restore to prompt
             </button>

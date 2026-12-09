@@ -462,7 +462,7 @@ export default memo(function Gallery({ pending, onPromptSelect, onRestore, onRef
 
       <AnimatePresence>
         {lightboxImage?.layers?.length ? (
-          <LayerStudio image={lightboxImage} onClose={() => setExpandedImageId(null)} onDelete={handleLightboxDelete} onBlend={onBlend} />
+          <LayerStudio key={lightboxImage.id} image={lightboxImage} onClose={() => setExpandedImageId(null)} onDelete={handleLightboxDelete} onBlend={onBlend} />
         ) : lightboxImage && (
           <GalleryLightbox
             image={lightboxImage}

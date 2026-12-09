@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initialPlacement, layerLabels, layersToClient, parseStoredLayers, spreadCards } from "./layers";
+import { containWidth, initialPlacement, layerLabels, layersToClient, naturalCard, parseStoredLayers, spreadCards } from "./layers";
 
 const stored = [
   { filePath: "storage/images/u/layers/g/layer-0.png", thumbnailPath: "storage/images/u/layers/g/layer-0.thumb.jpg", width: 100, height: 50, label: "Background" },
@@ -46,6 +46,31 @@ test("a cut-out keeps its size against the background and starts centred", () =>
   assert.equal(p.y, 0.25);
 });
 
+test("sheets shaped differently from the picture start fitted inside it, not cut off", () => {
+  const wide = { width: 1600, height: 900 };
+  const square = { width: 1024, height: 1024 };
+  assert.equal(containWidth(square, wide), 0.5625);
+  assert.equal(containWidth(wide, wide), 1);
+  // A tall sheet is limited by the canvas's height, a wide one by its width.
+  assert.equal(containWidth({ width: 2000, height: 500 }, { width: 1000, height: 1000 }), 1);
+  const p = initialPlacement(square, wide, square);
+  assert.equal(p.w, 0.5625);
+  assert.equal(p.y, 0);                 // as tall as the canvas
+  assert.equal(p.x, (1 - 0.5625) / 2);  // centred across
+});
+
+test("the card of a full-size sheet with a small object on it is the object's box", () => {
+  const canvas = { width: 1000, height: 500 };
+  const sheet = { width: 1000, height: 500, place: { x: 0, y: 0, w: 1 } };
+  const card = naturalCard(sheet, { x0: 0.2, y0: 0.4, x1: 0.3, y1: 0.8 }, canvas);
+  assert.ok(Math.abs(card.x - 0.2) < 1e-9 && Math.abs(card.y - 0.4) < 1e-9);
+  assert.ok(Math.abs(card.w - 0.1) < 1e-9 && Math.abs(card.h - 0.4) < 1e-9);
+  // Moved and shrunk: the box follows the placement.
+  const moved = naturalCard({ ...sheet, place: { x: 0.5, y: 0.1, w: 0.5 } }, { x0: 0.2, y0: 0.4, x1: 0.3, y1: 0.8 }, canvas);
+  assert.ok(Math.abs(moved.x - 0.6) < 1e-9 && Math.abs(moved.w - 0.05) < 1e-9);
+  assert.ok(Math.abs(moved.y - (0.1 + 0.4 * 0.5)) < 1e-9 && Math.abs(moved.h - 0.2) < 1e-9);
+});
+
 const canvas = { width: 1000, height: 1000 };
 const full = { x: 0, y: 0, w: 1 };
 
@@ -62,6 +87,39 @@ test("spread: backdrops fan out in depth and cut-outs go to a row in front", () 
   assert.ok(cards[1].x < cards[2].x);         // left to right as they sit in the picture
   assert.ok(cards[1].x < 0);                  // the row starts left of the canvas
   assert.ok(Math.abs(cards[2].w / cards[2].h - (0.2 * 1000) / (0.4 * 1000)) < 1e-9); // trimmed shape kept
+});
+
+test("spread: many cut-outs go into several rows instead of shrinking into one strip", () => {
+  const layers = [{ id: 0, width: 1000, height: 1000, place: full, visible: true }];
+  const trims: Record<number, { x0: number; y0: number; x1: number; y1: number }> = {};
+  for (let i = 1; i <= 12; i++) {
+    layers.push({ id: i, width: 1000, height: 1000, place: full, visible: true });
+    trims[i] = { x0: 0.05 * i, y0: 0.1, x1: 0.05 * i + 0.14, y1: 0.3 }; // 0.14 x 0.2 each
+  }
+  const cards = spreadCards(layers, trims, canvas);
+  const ys = new Set(Object.entries(cards).filter(([id]) => Number(id) > 0).map(([, c]) => c.y.toFixed(3)));
+  assert.ok(ys.size > 1, "more than one row");
+  // Each card stays a decent size (the old single row made them ~0.05 wide).
+  for (let i = 1; i <= 12; i++) assert.ok(cards[i].w > 0.1, `card ${i} width ${cards[i].w}`);
+  // Nothing overlaps another cut-out, and nothing runs off the canvas's height.
+  const list = Array.from({ length: 12 }, (_, i) => cards[i + 1]);
+  for (const a of list) {
+    assert.ok(a.y >= 0 - 1e-9 && a.y + a.h <= 1 + 1e-9, "inside the canvas's height");
+    for (const b of list) if (a !== b) assert.ok(a.x + a.w <= b.x + 1e-9 || b.x + b.w <= a.x + 1e-9 || a.y + a.h <= b.y + 1e-9 || b.y + b.h <= a.y + 1e-9, "no overlap");
+  }
+});
+
+test("spread: a few cut-outs that fit stay in one row", () => {
+  const layers = [
+    { id: 0, width: 1000, height: 1000, place: full, visible: true },
+    { id: 1, width: 1000, height: 1000, place: full, visible: true },
+    { id: 2, width: 1000, height: 1000, place: full, visible: true },
+    { id: 3, width: 1000, height: 1000, place: full, visible: true },
+  ];
+  const trims = { 1: { x0: 0.1, y0: 0.1, x1: 0.3, y1: 0.4 }, 2: { x0: 0.4, y0: 0.1, x1: 0.6, y1: 0.4 }, 3: { x0: 0.7, y0: 0.1, x1: 0.9, y1: 0.4 } };
+  const cards = spreadCards(layers, trims, canvas);
+  assert.equal(cards[1].y.toFixed(6), cards[2].y.toFixed(6));
+  assert.equal(cards[2].y.toFixed(6), cards[3].y.toFixed(6));
 });
 
 test("spread: hidden layers get no card, and a big layer stays a backdrop", () => {

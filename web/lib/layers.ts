@@ -69,18 +69,25 @@ interface Size {
   height: number;
 }
 
+/** Width, as a fraction of the canvas, at which a sheet of this shape just fits inside it (1 when it has the canvas's shape). */
+export function containWidth(sheet: Size, canvas: Size): number {
+  return Math.min(1, (canvas.height * sheet.width) / (canvas.width * sheet.height));
+}
+
 /**
  * Starting position of a layer. A layer the size of the background layer is
- * taken to be full-frame and lies exactly over the canvas. Anything smaller is
- * a cut-out: it keeps its size relative to the background and starts centred,
- * since nothing says where on the canvas it came from. The user can drag it.
+ * taken to be full-frame and lies exactly over the canvas (or, if the sheets
+ * have a different shape from the picture, fitted inside it so nothing is cut
+ * off). Anything smaller is a cut-out: it keeps its size relative to the
+ * background and starts centred, since nothing says where on the canvas it came
+ * from. The user can drag it.
  */
 export function initialPlacement(layer: Size, canvas: Size, background: Size): Placement {
   const within = (a: number, b: number) => Math.abs(a / b - 1) < 0.02;
-  if (within(layer.width, background.width) && within(layer.height, background.height)) return { x: 0, y: 0, w: 1 };
-  const scale = canvas.width / background.width;
-  const w = (layer.width * scale) / canvas.width;
-  const h = (layer.height * scale) / canvas.height;
+  const full = within(layer.width, background.width) && within(layer.height, background.height);
+  const fitted = containWidth(background, canvas);
+  const w = full ? fitted : fitted * (layer.width / background.width);
+  const h = w * ((canvas.width * layer.height) / (layer.width * canvas.height));
   return { x: (1 - w) / 2, y: (1 - h) / 2, w };
 }
 
@@ -115,6 +122,25 @@ interface SpreadLayer {
   visible: boolean;
 }
 
+/**
+ * Where a layer's visible content sits on the canvas, as a card: the sheet's
+ * box trimmed to the crop. In the flat view this is what is drawn, outlined
+ * and picked, so a layer that is a full-size sheet with one small object on it
+ * is outlined around the object, not around the whole picture.
+ */
+export function naturalCard(layer: Pick<SpreadLayer, "width" | "height" | "place">, crop: Crop, canvas: Size): Card {
+  const boxW = layer.place.w;
+  const boxH = (layer.place.w * canvas.width * layer.height) / layer.width / canvas.height;
+  return {
+    x: layer.place.x + crop.x0 * boxW,
+    y: layer.place.y + crop.y0 * boxH,
+    w: (crop.x1 - crop.x0) * boxW,
+    h: (crop.y1 - crop.y0) * boxH,
+    z: 0,
+    crop,
+  };
+}
+
 const PLANE_AREA = 0.4; // a layer whose content covers this much of the canvas is a backdrop
 const ROW_HEIGHT = 0.4; // tallest a cut-out card gets in the row
 const ROW_GAP = 0.05;
@@ -135,38 +161,64 @@ export function spreadCards(layers: SpreadLayer[], trims: Record<number, Crop>, 
   for (const layer of layers) {
     if (!layer.visible) continue;
     const crop = trims[layer.id] ?? FULL_CROP;
-    const boxW = layer.place.w;
-    const boxH = (layer.place.w * canvas.width * layer.height) / layer.width / canvas.height;
-    const w = (crop.x1 - crop.x0) * boxW;
-    const h = (crop.y1 - crop.y0) * boxH;
-    const x = layer.place.x + crop.x0 * boxW;
-    const y = layer.place.y + crop.y0 * boxH;
-    if (layer.id === 0 || w * h >= PLANE_AREA) {
-      cards[layer.id] = { x, y, w, h, z: 0, crop };
-      planes.push(layer.id);
-    } else {
-      cutouts.push({ id: layer.id, cx: x + w / 2, w, h });
-      cards[layer.id] = { x, y, w, h, z: 0, crop };
-    }
+    const card = naturalCard(layer, crop, canvas);
+    const { x, w, h } = card;
+    cards[layer.id] = card;
+    if (layer.id === 0 || w * h >= PLANE_AREA) planes.push(layer.id);
+    else cutouts.push({ id: layer.id, cx: x + w / 2, w, h });
   }
 
   // Planes: the first (bottom) layer is furthest back, the top plane is level with the canvas.
   planes.forEach((id, i) => { cards[id].z = i - (planes.length - 1); });
 
-  // Cut-outs: left to right in the order they sit in the picture.
-  cutouts.sort((a, b) => a.cx - b.cx);
-  const scaled = cutouts.map((c) => {
-    const f = Math.min(1, ROW_HEIGHT / c.h);
-    return { id: c.id, w: c.w * f, h: c.h * f };
-  });
-  const natural = scaled.reduce((sum, c) => sum + c.w, 0) + ROW_GAP * Math.max(0, scaled.length - 1);
-  const fit = Math.min(1, ROW_SPAN / (natural || 1));
-  let cursor = ROW_START;
-  for (const c of scaled) {
-    const w = c.w * fit;
-    const h = c.h * fit;
-    cards[c.id] = { ...cards[c.id], x: cursor, y: 0.5 - h / 2, w, h, z: 2 };
-    cursor += w + ROW_GAP * fit;
-  }
+  // Cut-outs: left to right in the order they sit in the picture, in as few rows as
+  // let each stay a readable size.
+  for (const [id, spot] of Object.entries(packCutouts(cutouts))) cards[Number(id)] = { ...cards[Number(id)], ...spot, z: 2 };
   return cards;
+}
+
+const ROWS_HEIGHT = 0.9; // the rows together fill this much of the canvas's height
+const ROW_STACK_GAP = 0.04;
+const MAX_ROWS = 12;
+
+/**
+ * Places cut-outs in rows left of the canvas. One row if they all fit at a
+ * good size; otherwise as many rows as it takes, each row shorter than the last
+ * attempt, so that many layers do not shrink into a strip of specks.
+ */
+function packCutouts(cutouts: { id: number; cx: number; w: number; h: number }[]): Record<number, { x: number; y: number; w: number; h: number }> {
+  const sorted = [...cutouts].sort((a, b) => a.cx - b.cx);
+  const out: Record<number, { x: number; y: number; w: number; h: number }> = {};
+  if (sorted.length === 0) return out;
+
+  for (let rows = 1; rows <= MAX_ROWS; rows++) {
+    const band = Math.min(ROW_HEIGHT, (ROWS_HEIGHT - (rows - 1) * ROW_STACK_GAP) / rows);
+    const lines: { id: number; w: number; h: number }[][] = [[]];
+    let used = 0;
+    for (const c of sorted) {
+      const f = Math.min(1, band / c.h);
+      const card = { id: c.id, w: c.w * f, h: c.h * f };
+      const line = lines[lines.length - 1];
+      if (line.length > 0 && used + ROW_GAP + card.w > ROW_SPAN) {
+        lines.push([card]);
+        used = card.w;
+      } else {
+        used += (line.length > 0 ? ROW_GAP : 0) + card.w;
+        line.push(card);
+      }
+    }
+    if (lines.length > rows && rows < MAX_ROWS) continue; // too many lines for this band height: try thinner rows
+
+    const total = lines.length * band + (lines.length - 1) * ROW_STACK_GAP;
+    const top = 0.5 - total / 2;
+    lines.forEach((line, row) => {
+      let cursor = ROW_START;
+      for (const c of line) {
+        out[c.id] = { x: cursor, y: top + row * (band + ROW_STACK_GAP) + (band - c.h) / 2, w: c.w, h: c.h };
+        cursor += c.w + ROW_GAP;
+      }
+    });
+    return out;
+  }
+  return out;
 }

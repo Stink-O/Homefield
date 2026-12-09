@@ -37,20 +37,39 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
-/** The smallest box holding every pixel that is not (almost) transparent. */
+const VISIBLE = 24; // alpha above this counts as part of the object
+const MAP_SIDE = 384; // the long side layer pixels are kept at; plenty for trimming, picking and matching
+
+/**
+ * The smallest box holding the layer's visible pixels. A stray speck or a faint
+ * halo far from the object must not stretch it to the whole sheet, so a row or
+ * column only counts once it holds a couple of visible pixels.
+ */
 function visibleBox(data: Uint8ClampedArray, width: number, height: number): Crop {
-  let x0 = width, y0 = height, x1 = -1, y1 = -1;
+  const cols = new Uint32Array(width);
+  const rows = new Uint32Array(height);
+  let any = false;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      if (data[(y * width + x) * 4 + 3] > 16) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
+      if (data[(y * width + x) * 4 + 3] > VISIBLE) {
+        cols[x]++;
+        rows[y]++;
+        any = true;
       }
     }
   }
-  if (x1 < 0) return FULL_CROP;
+  if (!any) return FULL_CROP;
+  const span = (counts: Uint32Array, min: number): [number, number] => {
+    let first = counts.findIndex((n) => n >= min);
+    let last = counts.length - 1 - [...counts].reverse().findIndex((n) => n >= min);
+    if (first < 0) { // a very thin object: accept any visible pixel
+      first = counts.findIndex((n) => n > 0);
+      last = counts.length - 1 - [...counts].reverse().findIndex((n) => n > 0);
+    }
+    return [first, last];
+  };
+  const [x0, x1] = span(cols, Math.max(2, Math.round(height * 0.004)));
+  const [y0, y1] = span(rows, Math.max(2, Math.round(width * 0.004)));
   return { x0: x0 / width, y0: y0 / height, x1: (x1 + 1) / width, y1: (y1 + 1) / height };
 }
 
@@ -62,11 +81,13 @@ export class AlphaMap {
   async add(layer: StudioLayer): Promise<Crop> {
     try {
       const img = await loadImage(layer.thumbnailUrl);
+      // Kept small: a long layer list at full thumbnail size would pin a lot of memory.
+      const scale = Math.min(1, MAP_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
       const canvas = document.createElement("canvas");
-      canvas.width = img.naturalWidth;
-      canvas.height = img.naturalHeight;
+      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
       const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-      ctx.drawImage(img, 0, 0);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       this.maps.set(layer.id, { data, width: canvas.width, height: canvas.height });
       return visibleBox(data, canvas.width, canvas.height);

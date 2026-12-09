@@ -1,5 +1,12 @@
 @import "tailwindcss";
 
+/* A screen wide enough to put side panels beside the content: a desktop window,
+   or a phone or tablet turned on its side (stacking would leave the content a
+   few lines tall there). A tall, narrow window stacks instead. */
+@custom-variant wide (@media (min-width: 40rem) and (orientation: landscape));
+/* A window too short to spare room for things pinned to its edges (a phone on its side). */
+@custom-variant short (@media (max-height: 30rem));
+
 /* Behind images with a transparent background */
 .checkerboard {
   background-image: conic-gradient(#3f3f3f 25%, #2b2b2b 0 50%, #3f3f3f 0 75%, #2b2b2b 0);

@@ -50,6 +50,10 @@ const KEEP_SLACK = 60;
 // one that is too big spills over the object's edge and is penalised far harder.
 const MAX_WIDTH = 1.6;
 const SIZE_BIAS = 150;
+// How big a whole sheet may be placed, as a multiple of the picture. A sheet of a
+// different shape (square layers for a wide picture) has to overhang it to fill it.
+const MAX_SHEET_WIDTH = 2;
+const MAX_SHEET_HEIGHT = 2.5;
 
 interface Samples {
   /** Position within the layer sheet, as fractions of it. */
@@ -172,7 +176,7 @@ export async function alignOnRasters(coarse: Raster, fine: Raster, canvas: Size,
     const widths: number[] = [];
     for (let k = 0.35; k <= 3; k *= 1.1) widths.push(start.w * k);
     const grid = range(0, 1, 1 / 32);
-    let best = search(s, coarse, hRatio, widths.filter((w) => w <= MAX_WIDTH && w * hRatio <= MAX_WIDTH), grid, grid);
+    let best = search(s, coarse, hRatio, widths.filter((w) => w <= MAX_SHEET_WIDTH && w * hRatio <= MAX_SHEET_HEIGHT), grid, grid);
     if (!isFinite(best.err)) continue;
 
     // Refine twice on the larger picture, tightening each time.

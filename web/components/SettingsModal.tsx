@@ -214,18 +214,6 @@ export default function SettingsModal() {
 
             <div className="border-t border-[var(--border)]" />
 
-            {/* About */}
-            <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/50 mb-2">About</p>
-              <p className="text-sm text-text-secondary leading-relaxed">
-                Image generation is powered by{" "}
-                <span className="text-text-primary font-medium">Google Gemini</span>
-                {" "}via Vertex AI, using a server-side service account. Images are stored on your HomeField server.
-              </p>
-            </div>
-
-            <div className="border-t border-[var(--border)]" />
-
             {/* Generation credentials — everyone sees where their generations
                 are billed; what the card offers depends on their tier. */}
             <div>

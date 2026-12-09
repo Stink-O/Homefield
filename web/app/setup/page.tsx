@@ -31,7 +31,6 @@ export default async function SetupPage() {
           <>
             <div className="mb-6 text-center">
               <h1 className="text-white font-semibold text-lg">First-time setup</h1>
-              <p className="text-white/40 text-sm mt-1">Create the admin account to get started.</p>
             </div>
             <SetupForm />
           </>

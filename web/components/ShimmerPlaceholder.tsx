@@ -118,11 +118,6 @@ export default function ShimmerPlaceholder({ prompt, startedAt, failed, errorMes
             the bottom-line cluster that ImageCard gives it, so the badge reads
             as the same object before and after the image lands. */}
         {agentLabel && <AgentBadge label={agentLabel} onImage compactLabel className="min-w-0 shrink" />}
-        <div
-          className={`h-1 w-1 rounded-sm animate-pulse shrink-0 ${
-            isGenerating ? "bg-green-500/60" : "bg-accent/70"
-          }`}
-        />
         <span
           className={`text-[10px] font-mono ${
             isGenerating ? "text-green-400/90" : "text-text-secondary/60"

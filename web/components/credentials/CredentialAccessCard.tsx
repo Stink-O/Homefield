@@ -17,7 +17,8 @@ interface CardView {
   tone: Tone;
   Icon: LucideIcon;
   title: string;
-  subtitle: string;
+  /** Only when it adds something the title does not already say. */
+  subtitle?: string;
   /** Omitted when there is genuinely nothing for this viewer to manage. */
   action?: string;
 }
@@ -73,7 +74,6 @@ function adminView(keyConfigured: boolean): CardView {
     tone: keyConfigured ? "ok" : "idle",
     Icon: keyConfigured ? ShieldCheck : KeyRound,
     title: keyConfigured ? "Google Cloud connected" : "No key connected",
-    subtitle: keyConfigured ? "Image and music generation enabled" : "Required for media generation",
     action: keyConfigured ? "Manage" : "Add key",
   };
 }
@@ -87,7 +87,7 @@ function Card({ view, onManage }: { view: CardView; onManage: () => void }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm text-text-primary">{view.title}</p>
-        <p className="truncate text-xs text-text-secondary/50">{view.subtitle}</p>
+        {view.subtitle && <p className="truncate text-xs text-text-secondary/50">{view.subtitle}</p>}
       </div>
       {view.action && (
         <button

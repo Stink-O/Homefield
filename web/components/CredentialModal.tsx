@@ -155,7 +155,6 @@ export default function CredentialModal() {
               </div>
               <div>
                 <h2 className="text-base font-semibold text-text-primary leading-tight">Connect Google Cloud</h2>
-                <p className="text-xs text-text-secondary/60 mt-0.5">Required for image and music generation</p>
               </div>
             </div>
             <button

@@ -169,9 +169,6 @@ export default function MusicComposePanel({
                 />
               )}
               <span style={{ position: "relative", display: "flex", alignItems: "center", gap: 5 }}>
-                {selectedModel === m.id && (
-                  <span style={{ width: 5, height: 5, borderRadius: 1, background: "#a3e635", display: "inline-block", boxShadow: "0 0 7px rgba(163,230,53,0.9)", flexShrink: 0 }} />
-                )}
                 <span style={{ fontSize: 12, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.1em", color: selectedModel === m.id ? "#a3e635" : "#71717a", transition: "color 0.15s" }}>{m.label}</span>
               </span>
             </button>
@@ -360,9 +357,6 @@ export default function MusicComposePanel({
                         />
                       )}
                       <span style={{ position: "relative", fontSize: 12, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.1em", color: instrumentalMode === opt.value ? "#a3e635" : "#71717a", transition: "color 0.15s" }}>
-                        {instrumentalMode === opt.value && (
-                          <span style={{ display: "inline-block", width: 5, height: 5, borderRadius: 1, background: "#a3e635", boxShadow: "0 0 7px rgba(163,230,53,0.9)", marginRight: 5, verticalAlign: "middle" }} />
-                        )}
                         {opt.label}
                       </span>
                     </button>

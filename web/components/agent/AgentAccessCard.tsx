@@ -18,7 +18,7 @@ export default function AgentAccessCard({ onOpen }: { onOpen: () => void }) {
     ? "Server support for agent keys is not installed yet"
     : connected
       ? live.map((k) => k.name).join(", ")
-      : "Let Claude Code or another client generate into your library";
+      : "";
 
   return (
     <div className="flex items-center gap-3 rounded-xl bg-white/[0.03] p-3 border border-[var(--border)]">
@@ -31,7 +31,7 @@ export default function AgentAccessCard({ onOpen }: { onOpen: () => void }) {
             ? `${live.length} agent${live.length === 1 ? "" : "s"} connected`
             : "No agents connected"}
         </p>
-        <p className="truncate text-xs text-text-secondary/50">{subtitle}</p>
+        {subtitle && <p className="truncate text-xs text-text-secondary/50">{subtitle}</p>}
       </div>
       <button
         onClick={onOpen}

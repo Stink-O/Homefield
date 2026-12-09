@@ -35,9 +35,6 @@ export default function MediaKeyBanner() {
             <span className="font-medium text-text-primary">
               {isAdmin ? "Media generation needs a Google key" : "Media generation needs a Google key from your admin"}
             </span>
-            {isAdmin && (
-              <span className="hidden text-text-secondary/60 sm:inline">{"  ·  Add one to start creating images and music"}</span>
-            )}
           </p>
           {isAdmin && (
             <button

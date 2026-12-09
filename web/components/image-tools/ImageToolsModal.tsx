@@ -8,10 +8,10 @@ import type { GeneratedImageMeta, ImageTool } from "@/lib/types";
 type View = "menu" | "upscale" | "edit-area" | "layers" | "svg";
 
 const TOOLS = [
-  { view: "edit-area", title: "Edit", note: "Pick an object or paint a spot, then change its colour, material, text and more", Icon: Wand2 },
-  { view: "upscale", title: "Upscale", note: "More resolution, same picture", Icon: Maximize },
-  { view: "layers", title: "Split into layers", note: "Background and objects as separate layers you can move", Icon: Layers },
-  { view: "svg", title: "Export as SVG", note: "A layered vector file for design apps", Icon: PenTool },
+  { view: "edit-area", title: "Edit", Icon: Wand2 },
+  { view: "upscale", title: "Upscale", Icon: Maximize },
+  { view: "layers", title: "Split into layers", Icon: Layers },
+  { view: "svg", title: "Export as SVG", Icon: PenTool },
 ] as const;
 
 const primary = "w-full rounded-xl bg-accent py-2.5 text-sm font-semibold text-black transition-opacity disabled:opacity-30";
@@ -66,17 +66,14 @@ export default function ImageToolsModal({
         <div className="overflow-y-auto p-4">
           {view === "menu" && (
             <div className="grid gap-2">
-              {TOOLS.map(({ view: target, title, note, Icon }) => (
+              {TOOLS.map(({ view: target, title, Icon }) => (
                 <button
                   key={target}
                   onClick={() => setView(target)}
                   className="flex items-center gap-3 rounded-xl border border-[var(--chrome-border)] bg-[var(--chrome-surface)] p-3 text-left hover:bg-[var(--chrome-surface-hover)]"
                 >
                   <Icon size={18} className="shrink-0 text-accent" />
-                  <span>
-                    <span className="block text-sm font-medium text-text-primary">{title}</span>
-                    <span className="block text-xs text-text-secondary/70">{note}</span>
-                  </span>
+                  <span className="text-sm font-medium text-text-primary">{title}</span>
                 </button>
               ))}
             </div>

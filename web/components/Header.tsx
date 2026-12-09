@@ -66,12 +66,6 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
 
   return (
     <>
-    <style>{`
-      @keyframes liveDot {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.25; transform: scale(0.7); }
-      }
-    `}</style>
     <motion.header
       initial={{ opacity: 0, y: -8 }}
       animate={{ opacity: 1, y: 0 }}
@@ -94,9 +88,6 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
           <span className="hidden lg:inline text-xl font-bold tracking-tight text-text-primary">
             HomeField
           </span>
-          <span className="hidden xl:inline-block text-[11px] font-medium uppercase tracking-widest text-text-secondary">
-            Studio
-          </span>
 
           {/* Workspace dropdown — private mode only */}
           {!isSharedMode && <WorkspaceMenu />}
@@ -107,10 +98,6 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
           {/* Shared space label */}
           {isSharedMode && (
             <div className="ml-2 flex items-center gap-2 rounded-lg px-2.5 py-1.5 sm:px-3 bg-amber-500/12 border border-amber-500/25">
-              <span
-                className="w-1.5 h-1.5 rounded-sm bg-amber-500 shrink-0"
-                style={{ animation: "liveDot 2.4s ease-in-out infinite" }}
-              />
               <span className="text-sm font-medium text-amber-500 hidden sm:inline">Shared Space</span>
               <span className="text-sm font-medium text-amber-500 sm:hidden">Shared</span>
             </div>
@@ -282,9 +269,6 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
               className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${mobileMoreOpen ? "bg-[var(--border)] text-text-primary" : "text-text-secondary hover:text-text-primary"}`}
               title="More"
             >
-              {pendingCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-sm bg-amber-400" />
-              )}
               <MoreVertical size={18} />
             </button>
             {mobileMoreOpen && (

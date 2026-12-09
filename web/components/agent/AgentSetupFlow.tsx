@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { ChevronLeft, X } from "lucide-react";
 import { DEFAULT_AGENT_SCOPES } from "@/lib/agent/contract";
 import { useApp } from "@/contexts/AppContext";
+import { useModalBehavior } from "@/lib/hooks/useModalBehavior";
 import AgentKeyList from "./AgentKeyList";
 import { AGENT_BUTTON, AGENT_TEXT } from "./agentTheme";
 import { StepDestination, StepIdentity, StepLimits, StepScopes } from "./setup/ConfigSteps";
@@ -47,11 +48,8 @@ export default function AgentSetupFlow({ onClose }: { onClose: () => void }) {
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  // Escape closes only this screen, not the settings modal underneath it.
+  const dialogRef = useModalBehavior({ onClose });
 
   const patch = useCallback((next: Partial<AgentKeyDraft>) => {
     setDraft((prev) => ({ ...prev, ...next }));
@@ -132,11 +130,16 @@ export default function AgentSetupFlow({ onClose }: { onClose: () => void }) {
 
   return (
     <motion.div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Agent access setup"
+      tabIndex={-1}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-[120] flex flex-col"
+      className="fixed inset-0 z-[120] flex flex-col outline-none"
       style={{ background: "var(--bg)" }}
       onClick={(e) => e.stopPropagation()}
     >
@@ -145,13 +148,13 @@ export default function AgentSetupFlow({ onClose }: { onClose: () => void }) {
         <div className="mx-auto flex w-full max-w-2xl items-center gap-3 px-5 py-4">
           <div className="min-w-0 flex-1">
             <h2 className="text-base font-semibold text-text-primary">Agent access</h2>
-            <p className="text-xs text-text-secondary/60">
+            <p className="text-xs text-text-secondary/80">
               Step {step} of {TOTAL_STEPS} · <span className={AGENT_TEXT}>{STEP_TITLES[step - 1]}</span>
             </p>
           </div>
           <button
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-[var(--border)] hover:text-text-primary"
+            className="tap-target flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-[var(--border)] hover:text-text-primary"
             aria-label="Close agent setup"
           >
             <X size={16} />
@@ -161,6 +164,7 @@ export default function AgentSetupFlow({ onClose }: { onClose: () => void }) {
           {Array.from({ length: TOTAL_STEPS }, (_, i) => (
             <span
               key={i}
+              aria-hidden
               className={`h-0.5 flex-1 rounded-sm transition-colors ${
                 i < step ? "bg-accent" : "bg-[var(--border)]"
               }`}
@@ -176,7 +180,7 @@ export default function AgentSetupFlow({ onClose }: { onClose: () => void }) {
             <>
               <StepIdentity draft={draft} onChange={patch} workspaceNameTouched={workspaceNameTouched} />
               <div className="mt-8 border-t border-[var(--border)] pt-5">
-                <p className="mb-3 text-xs font-medium uppercase tracking-wider text-text-secondary/50">
+                <p className="mb-3 text-xs font-medium uppercase tracking-wider text-text-secondary/75">
                   Agents already connected
                 </p>
                 <AgentKeyList keys={keys} status={status} workspaces={workspaces} onRevoke={revokeKey} />
@@ -216,7 +220,7 @@ export default function AgentSetupFlow({ onClose }: { onClose: () => void }) {
           <button
             onClick={() => setStep((s) => Math.max(minStep, s - 1))}
             disabled={step <= minStep}
-            className="flex items-center gap-1 rounded-xl px-3 py-2 text-sm text-text-secondary transition-colors hover:text-text-primary disabled:opacity-0"
+            className="flex items-center gap-1 rounded-xl px-3 py-2 text-sm text-text-secondary transition-colors hover:text-text-primary disabled:opacity-0 max-sm:min-h-11"
           >
             <ChevronLeft size={14} />
             Back
@@ -224,7 +228,7 @@ export default function AgentSetupFlow({ onClose }: { onClose: () => void }) {
           <button
             onClick={handlePrimary}
             disabled={!canAdvance}
-            className={`rounded-xl px-5 py-2 text-sm font-semibold transition-colors ${AGENT_BUTTON}`}
+            className={`rounded-xl px-5 py-2 text-sm font-semibold transition-colors max-sm:min-h-11 ${AGENT_BUTTON}`}
           >
             {primaryLabel}
           </button>

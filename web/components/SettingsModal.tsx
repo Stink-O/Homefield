@@ -5,11 +5,35 @@ import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronDown, Download, Upload, Check, Sun, Moon, Monitor } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useApp } from "@/contexts/AppContext";
+import { useModalBehavior } from "@/lib/hooks/useModalBehavior";
 import CredentialAccessCard from "./credentials/CredentialAccessCard";
 import AgentAccessCard from "./agent/AgentAccessCard";
 import AgentSetupFlow from "./agent/AgentSetupFlow";
 import GalleryOriginFilter from "./agent/GalleryOriginFilter";
 // Legacy export/import from IndexedDB removed — images now stored server-side.
+
+// One labelled on/off row. The switch itself stays compact; the invisible
+// ::after widens the touch area to a comfortable size.
+function ToggleRow({ label, hint, checked, onToggle }: { label: string; hint: string; checked: boolean; onToggle: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <div>
+        <p className="text-sm text-text-primary">{label}</p>
+        <p className="text-xs text-text-secondary/75 mt-0.5">{hint}</p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={onToggle}
+        className={`relative h-6 w-11 shrink-0 rounded-md transition-colors after:absolute after:-inset-2 after:content-[''] ${checked ? "bg-accent" : "bg-[var(--chrome-border-strong)]"}`}
+      >
+        <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-sm bg-white shadow transition-transform ${checked ? "translate-x-5" : "translate-x-0"}`} />
+      </button>
+    </div>
+  );
+}
 
 export default function SettingsModal() {
   const { state, dispatch } = useApp();
@@ -37,6 +61,10 @@ export default function SettingsModal() {
   const [imageImportError, setImageImportError] = useState<string | null>(null);
   const imageImportRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
+  const dialogRef = useModalBehavior({
+    active: state.settingsOpen,
+    onClose: () => dispatch({ type: "TOGGLE_SETTINGS" }),
+  });
 
   const handleExport = async () => {
     setExporting(true);
@@ -149,23 +177,29 @@ export default function SettingsModal() {
         exit={{ opacity: 0 }}
         transition={{ duration: 0.2 }}
         onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
-        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm"
+        className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm"
       >
         <motion.div
           key="settings-content"
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Settings"
+          tabIndex={-1}
           initial={{ opacity: 0, scale: 0.96, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 8 }}
           transition={{ type: "spring", damping: 25, stiffness: 300 }}
           onClick={(e) => e.stopPropagation()}
-          className="glass-heavy w-full max-w-md rounded-2xl p-6 overflow-y-auto max-h-[90dvh]"
+          className="glass-heavy w-full max-w-md rounded-2xl p-6 overflow-y-auto max-h-[90dvh] outline-none"
         >
           {/* Header */}
           <div className="flex items-center justify-between mb-6">
             <h2 className="text-lg font-semibold text-text-primary">Settings</h2>
             <button
               onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-text-secondary transition-colors hover:text-text-primary hover:bg-[var(--border)]"
+              aria-label="Close settings"
+              className="tap-target flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:text-text-primary hover:bg-[var(--border)]"
             >
               <X size={16} />
             </button>
@@ -174,11 +208,12 @@ export default function SettingsModal() {
           <div className="space-y-5">
             {/* Theme */}
             <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/50 mb-3">Appearance</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/75 mb-3">Appearance</p>
               <div className="flex gap-2 rounded-xl bg-white/[0.03] p-3 border border-[var(--border)]">
                 <button
                   onClick={() => dispatch({ type: "SET_THEME", payload: "dark" })}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium transition-colors ${
+                  aria-pressed={state.theme === "dark"}
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium transition-colors max-sm:min-h-11 ${
                     state.theme === "dark"
                       ? "bg-accent/20 text-accent border border-accent/30"
                       : "bg-[var(--border)] text-text-secondary hover:text-text-primary border border-transparent"
@@ -189,7 +224,8 @@ export default function SettingsModal() {
                 </button>
                 <button
                   onClick={() => dispatch({ type: "SET_THEME", payload: "light" })}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium transition-colors ${
+                  aria-pressed={state.theme === "light"}
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium transition-colors max-sm:min-h-11 ${
                     state.theme === "light"
                       ? "bg-accent/20 text-accent border border-accent/30"
                       : "bg-[var(--border)] text-text-secondary hover:text-text-primary border border-transparent"
@@ -200,7 +236,8 @@ export default function SettingsModal() {
                 </button>
                 <button
                   onClick={() => dispatch({ type: "SET_THEME", payload: "system" })}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium transition-colors ${
+                  aria-pressed={state.theme === "system"}
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium transition-colors max-sm:min-h-11 ${
                     state.theme === "system"
                       ? "bg-accent/20 text-accent border border-accent/30"
                       : "bg-[var(--border)] text-text-secondary hover:text-text-primary border border-transparent"
@@ -217,7 +254,7 @@ export default function SettingsModal() {
             {/* Generation credentials — everyone sees where their generations
                 are billed; what the card offers depends on their tier. */}
             <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/50 mb-3">Generation key</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/75 mb-3">Generation key</p>
               <CredentialAccessCard
                 isAdmin={isAdmin}
                 keyConfigured={keyConfigured}
@@ -232,7 +269,7 @@ export default function SettingsModal() {
 
             {/* Agent access */}
             <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/50 mb-3">Agent access</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/75 mb-3">Agent access</p>
               <AgentAccessCard onOpen={() => setAgentFlowOpen(true)} />
               <GalleryOriginFilter />
             </div>
@@ -241,14 +278,14 @@ export default function SettingsModal() {
 
             {/* Data */}
             <div>
-              <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/50 mb-3">Data</p>
+              <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/75 mb-3">Data</p>
 
               {/* Backup export / import */}
               <div className="flex gap-2 rounded-xl bg-white/[0.03] p-3 border border-[var(--border)]">
                 <button
                   onClick={handleExport}
                   disabled={exporting}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-sm text-text-secondary hover:text-text-primary transition-colors disabled:opacity-40"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-sm text-text-secondary hover:text-text-primary transition-colors disabled:opacity-40 max-sm:min-h-11"
                 >
                   <Download size={14} />
                   {exporting ? "Exporting..." : "Export Backup"}
@@ -256,7 +293,7 @@ export default function SettingsModal() {
                 <button
                   onClick={() => importRef.current?.click()}
                   disabled={importStatus === "importing"}
-                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm transition-colors ${
+                  className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm transition-colors max-sm:min-h-11 ${
                     importStatus === "done"
                       ? "bg-accent/20 text-accent"
                       : importStatus === "error"
@@ -281,16 +318,16 @@ export default function SettingsModal() {
                 <p className="text-xs text-red-400 mt-2">{importError}</p>
               )}
               {importStatus === "done" && importResult && importResult.skipped > 0 && (
-                <p className="text-xs text-text-secondary/50 mt-2">{importResult.skipped} image{importResult.skipped !== 1 ? "s" : ""} could not be imported.</p>
+                <p className="text-xs text-text-secondary/75 mt-2">{importResult.skipped} image{importResult.skipped !== 1 ? "s" : ""} could not be imported.</p>
               )}
-              {!importStatus && <p className="text-xs text-text-secondary/40 mt-2">Export your full library as a ZIP and restore it on any instance. Max 1 GB.</p>}
+              {!importStatus && <p className="text-xs text-text-secondary/75 mt-2">Export your full library as a ZIP and restore it on any instance. Max 1 GB.</p>}
 
               {/* Image import */}
               <div className="mt-3">
                 <button
                   onClick={() => imageImportRef.current?.click()}
                   disabled={imageImportStatus === "importing"}
-                  className={`w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm transition-colors ${
+                  className={`w-full flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm transition-colors max-sm:min-h-11 ${
                     imageImportStatus === "done"
                       ? "bg-accent/20 text-accent"
                       : imageImportStatus === "error"
@@ -315,10 +352,10 @@ export default function SettingsModal() {
                 <p className="text-xs text-red-400 mt-2">{imageImportError}</p>
               )}
               {imageImportStatus === "done" && imageImportResult && imageImportResult.failed > 0 && (
-                <p className="text-xs text-text-secondary/50 mt-2">{imageImportResult.failed} image{imageImportResult.failed !== 1 ? "s" : ""} could not be imported.</p>
+                <p className="text-xs text-text-secondary/75 mt-2">{imageImportResult.failed} image{imageImportResult.failed !== 1 ? "s" : ""} could not be imported.</p>
               )}
               {!imageImportStatus && (
-                <p className="text-xs text-text-secondary/40 mt-2">Import JPG, PNG, or WebP files directly into your current workspace.</p>
+                <p className="text-xs text-text-secondary/75 mt-2">Import JPG, PNG, or WebP files directly into your current workspace.</p>
               )}
             </div>
 
@@ -328,12 +365,13 @@ export default function SettingsModal() {
             <div>
               <button
                 onClick={() => setDevOpen((v) => !v)}
-                className="flex w-full items-center justify-between"
+                aria-expanded={devOpen}
+                className="flex w-full items-center justify-between max-sm:min-h-10"
               >
-                <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/50">Developer</p>
+                <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/75">Developer</p>
                 <ChevronDown
                   size={13}
-                  className="text-text-secondary/40 transition-transform duration-200"
+                  className="text-text-secondary/75 transition-transform duration-200"
                   style={{ transform: devOpen ? "rotate(180deg)" : "rotate(0deg)" }}
                 />
               </button>
@@ -348,44 +386,11 @@ export default function SettingsModal() {
                     className="overflow-hidden"
                   >
                     <div className="pt-3 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm text-text-primary">Console tools</p>
-                          <p className="text-xs text-text-secondary/50 mt-0.5">Mobile browser DevTools (Eruda)</p>
-                        </div>
-                        <button
-                          onClick={handleDevToolsToggle}
-                          className={`relative h-6 w-11 rounded-md transition-colors ${devTools ? "bg-accent" : "bg-[var(--border)]"}`}
-                        >
-                          <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-sm bg-white shadow transition-transform ${devTools ? "translate-x-5" : "translate-x-0"}`} />
-                        </button>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm text-text-primary">React dev overlay</p>
-                          <p className="text-xs text-text-secondary/50 mt-0.5">Error and warning badge</p>
-                        </div>
-                        <button
-                          onClick={handleDevOverlayToggle}
-                          className={`relative h-6 w-11 rounded-md transition-colors ${devOverlay ? "bg-accent" : "bg-[var(--border)]"}`}
-                        >
-                          <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-sm bg-white shadow transition-transform ${devOverlay ? "translate-x-5" : "translate-x-0"}`} />
-                        </button>
-                      </div>
-                      <div className="flex items-center justify-between">
-                        <div>
-                          <p className="text-sm text-text-primary">Elapsed time on cards</p>
-                          <p className="text-xs text-text-secondary/50 mt-0.5">Show live timer on generation cards</p>
-                        </div>
-                        <button
-                          onClick={handleElapsedTimeToggle}
-                          className={`relative h-6 w-11 rounded-md transition-colors ${showElapsedTime ? "bg-accent" : "bg-[var(--border)]"}`}
-                        >
-                          <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-sm bg-white shadow transition-transform ${showElapsedTime ? "translate-x-5" : "translate-x-0"}`} />
-                        </button>
-                      </div>
+                      <ToggleRow label="Console tools" hint="Mobile browser DevTools (Eruda)" checked={devTools} onToggle={handleDevToolsToggle} />
+                      <ToggleRow label="React dev overlay" hint="Error and warning badge" checked={devOverlay} onToggle={handleDevOverlayToggle} />
+                      <ToggleRow label="Elapsed time on cards" hint="Show live timer on generation cards" checked={showElapsedTime} onToggle={handleElapsedTimeToggle} />
                       {reloadPending && (
-                        <p className="text-xs text-text-secondary/50">Reload the page to apply changes</p>
+                        <p className="text-xs text-text-secondary/75">Reload the page to apply changes</p>
                       )}
                     </div>
                   </motion.div>
@@ -401,7 +406,7 @@ export default function SettingsModal() {
                 dispatch({ type: "TOGGLE_SETTINGS" });
                 if (reloadPending) window.location.reload();
               }}
-              className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-accent-hover"
+              className="rounded-xl bg-accent px-5 py-2 text-sm font-semibold text-black transition-colors hover:bg-accent-hover max-sm:min-h-11"
             >
               {reloadPending ? "Save & Reload" : "Close"}
             </button>

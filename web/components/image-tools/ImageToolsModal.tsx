@@ -1,16 +1,16 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowLeft, Brush, Download, Layers, Maximize, PenTool, Undo2, X } from "lucide-react";
-import AreaPainter, { renderMask, type Stroke } from "./AreaPainter";
+import { ArrowLeft, Download, Layers, Maximize, PenTool, Wand2, X } from "lucide-react";
+import EditPanel from "./EditPanel";
 import type { GeneratedImageMeta, ImageTool } from "@/lib/types";
 
 type View = "menu" | "upscale" | "edit-area" | "layers" | "svg";
 
 const TOOLS = [
-  { view: "edit-area", title: "Edit an area", note: "Paint over a spot and describe the change", Icon: Brush },
+  { view: "edit-area", title: "Edit", note: "Pick an object or paint a spot, then change its colour, material, text and more", Icon: Wand2 },
   { view: "upscale", title: "Upscale", note: "More resolution, same picture", Icon: Maximize },
-  { view: "layers", title: "Split into layers", note: "Background and subjects as separate cut-outs", Icon: Layers },
+  { view: "layers", title: "Split into layers", note: "Background and objects as separate layers you can move", Icon: Layers },
   { view: "svg", title: "Export as SVG", note: "A layered vector file for design apps", Icon: PenTool },
 ] as const;
 
@@ -29,10 +29,6 @@ export default function ImageToolsModal({
   onRun: (tool: ImageTool, prompt: string) => void;
 }) {
   const [view, setView] = useState<View>("menu");
-  const [strokes, setStrokes] = useState<Stroke[]>([]);
-  const [brush, setBrush] = useState(0.08);
-  const [natural, setNatural] = useState({ width: image.width, height: image.height });
-  const [instruction, setInstruction] = useState("");
   const [parts, setParts] = useState("");
   const [hasSvg, setHasSvg] = useState(false);
 
@@ -86,45 +82,7 @@ export default function ImageToolsModal({
             </div>
           )}
 
-          {view === "edit-area" && (
-            <div className="space-y-3">
-              <div className="text-center">
-                <AreaPainter
-                  src={`/api/images/${image.id}/download`}
-                  brush={brush}
-                  strokes={strokes}
-                  setStrokes={setStrokes}
-                  onImageSize={setNatural}
-                />
-              </div>
-              <div className="flex items-center gap-3">
-                <label className="flex flex-1 items-center gap-2 text-xs text-text-secondary">
-                  Brush
-                  <input type="range" min={0.02} max={0.2} step={0.01} value={brush} onChange={(e) => setBrush(Number(e.target.value))} className="flex-1 accent-[#a3e635]" />
-                </label>
-                <button className={secondary} disabled={strokes.length === 0} onClick={() => setStrokes((s) => s.slice(0, -1))}>
-                  <Undo2 size={13} className="inline" /> Undo
-                </button>
-                <button className={secondary} disabled={strokes.length === 0} onClick={() => setStrokes([])}>Clear</button>
-              </div>
-              <textarea
-                value={instruction}
-                onChange={(e) => setInstruction(e.target.value)}
-                rows={2}
-                maxLength={2000}
-                placeholder="What should change in the painted area?"
-                className={`${field} resize-none`}
-              />
-              <button
-                className={primary}
-                disabled={strokes.length === 0 || !instruction.trim()}
-                onClick={() => onRun({ kind: "edit-area", mask: renderMask(strokes, natural.width, natural.height) }, instruction.trim())}
-              >
-                Apply edit
-              </button>
-              <p className="text-xs text-text-secondary/60">Saved as a new image, at up to 2K. The original is kept.</p>
-            </div>
-          )}
+          {view === "edit-area" && <EditPanel image={image} onRun={onRun} />}
 
           {view === "upscale" && (
             <div className="space-y-3">

@@ -27,6 +27,7 @@ import {
   normalizeModelId,
 } from "@/lib/types";
 import { randomUUID } from "@/lib/uuid";
+import { BLEND_PROMPT } from "@/lib/editPrompts";
 import { removePendingJob, addFailedJob, removeFailedJob, getFailedJobs, trimImagesForStorage } from "@/lib/pendingJobs";
 import { getRefImageDimensions, closestAspectRatio } from "@/lib/aspect";
 import { useOrphanRecovery, type PendingGeneration } from "@/lib/hooks/useOrphanRecovery";
@@ -277,6 +278,28 @@ export default function Home() {
     });
   }, [runGeneration, state.currentWorkspaceId, state.thinkingLevel]);
 
+  // A layer arrangement goes back to the model as a reference picture, so the
+  // objects that were moved get matching light and shadows.
+  const handleBlend = useCallback(async (picture: Blob, from: GeneratedImageMeta) => {
+    const dataUrl = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(picture);
+    });
+    const ratio = ALL_ASPECT_RATIOS.includes(from.aspectRatio) ? from.aspectRatio : "1:1";
+    runGeneration({
+      prompt: BLEND_PROMPT,
+      model: IMAGE_TOOLS_MODEL,
+      aspectRatio: ratio,
+      selectedAspectRatio: ratio,
+      quality: "2K",
+      workspaceId: state.currentWorkspaceId,
+      images: [{ base64: dataUrl.split(",")[1], mimeType: picture.type || "image/jpeg" }],
+      extras: { thinkingLevel: state.thinkingLevel },
+    });
+  }, [runGeneration, state.currentWorkspaceId, state.thinkingLevel]);
+
   const handleCancel = useCallback((pendingId: string) => {
     const controller = abortControllersRef.current.get(pendingId);
     if (controller) controller.abort();
@@ -412,6 +435,7 @@ export default function Home() {
           onCancel={handleCancel}
           onRetry={handleRetry}
           onImageTool={handleImageTool}
+          onBlend={handleBlend}
         />
       </main>
 

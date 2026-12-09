@@ -91,9 +91,13 @@ export class AlphaMap {
 
 const MAX_EXPORT = 4096;
 
-/** The visible layers, in order, flattened into one PNG at the canvas's size. */
-export async function renderComposite(layers: StudioLayer[], canvasSize: CanvasSize): Promise<Blob> {
-  const scale = Math.min(1, MAX_EXPORT / Math.max(canvasSize.width, canvasSize.height));
+/** The visible layers, in order, flattened into one picture at the canvas's size (PNG unless asked otherwise). */
+export async function renderComposite(
+  layers: StudioLayer[],
+  canvasSize: CanvasSize,
+  options: { maxDim?: number; type?: "image/png" | "image/jpeg" } = {},
+): Promise<Blob> {
+  const scale = Math.min(1, (options.maxDim ?? MAX_EXPORT) / Math.max(canvasSize.width, canvasSize.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(canvasSize.width * scale);
   canvas.height = Math.round(canvasSize.height * scale);
@@ -105,6 +109,6 @@ export async function renderComposite(layers: StudioLayer[], canvasSize: CanvasS
     ctx.drawImage(img, box.x * canvas.width, box.y * canvas.height, box.w * canvas.width, box.h * canvas.height);
   }
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not export the picture"))), "image/png");
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not export the picture"))), options.type ?? "image/png", 0.92);
   });
 }

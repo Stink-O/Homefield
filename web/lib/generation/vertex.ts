@@ -87,7 +87,7 @@ const LONG_TIMEOUT_MS = 300_000;
 // us-east4 has an independent quota pool from us-central1.
 const FALLBACK_REGION = "us-east4";
 
-async function fetchWithRetry(url: string, options: RequestInit, cancelSignal?: AbortSignal, timeoutMs = VERTEX_TIMEOUT_MS): Promise<Response> {
+export async function fetchWithRetry(url: string, options: RequestInit, cancelSignal?: AbortSignal, timeoutMs = VERTEX_TIMEOUT_MS): Promise<Response> {
   let attempt = 0;
   while (true) {
     if (cancelSignal?.aborted) throw new Error("Cancelled");

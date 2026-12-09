@@ -26,6 +26,12 @@ export const MODEL_IMAGE_LIMITS: Record<ModelId, number> = {
   "gemini-3.1-flash-lite-image": 14,
 };
 
+/** An object found in an image, with its box as fractions of the image (top-left origin). */
+export interface DetectedObject {
+  label: string;
+  box: { x0: number; y0: number; x1: number; y1: number };
+}
+
 /** One layer of a layer split, as the browser receives it. */
 export interface ImageLayer {
   url: string;

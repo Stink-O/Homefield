@@ -46,11 +46,12 @@ interface GalleryProps {
   onCancel?: (pendingId: string) => void;
   onRetry?: (pendingId: string) => void;
   onImageTool?: (image: GeneratedImageMeta, tool: ImageTool, prompt: string) => void;
+  onBlend?: (picture: Blob, from: GeneratedImageMeta) => void;
 }
 
 
 
-export default memo(function Gallery({ pending, onPromptSelect, onRestore, onReference, onBatchDelete, onBatchDownload, onBatchModeChange, onBatchCopyTo, onBatchMoveTo, onCancel, onRetry, onImageTool }: GalleryProps) {
+export default memo(function Gallery({ pending, onPromptSelect, onRestore, onReference, onBatchDelete, onBatchDownload, onBatchModeChange, onBatchCopyTo, onBatchMoveTo, onCancel, onRetry, onImageTool, onBlend }: GalleryProps) {
   const { state, dispatch, loadMoreHistory } = useApp();
   // When the media-key bar is docked under the header, push gallery content down
   // by its height so it isn't overlapped. Kept in sync with MediaKeyBanner.
@@ -461,7 +462,7 @@ export default memo(function Gallery({ pending, onPromptSelect, onRestore, onRef
 
       <AnimatePresence>
         {lightboxImage?.layers?.length ? (
-          <LayerStudio image={lightboxImage} onClose={() => setExpandedImageId(null)} onDelete={handleLightboxDelete} />
+          <LayerStudio image={lightboxImage} onClose={() => setExpandedImageId(null)} onDelete={handleLightboxDelete} onBlend={onBlend} />
         ) : lightboxImage && (
           <GalleryLightbox
             image={lightboxImage}

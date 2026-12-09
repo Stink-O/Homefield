@@ -2,6 +2,7 @@
 // on something visible, and flattening the layers into one picture.
 
 import { FULL_CROP, type Crop, type Placement } from "@/lib/layers";
+import { alignOnRasters, type AlignInput, type Raster } from "@/lib/layerAlign";
 
 export interface StudioLayer {
   /** Stable id: the layer's position in the original split. */
@@ -75,6 +76,11 @@ export class AlphaMap {
     }
   }
 
+  /** The layer's remembered pixels, for matching it against the original picture. */
+  raster(id: number): Raster | undefined {
+    return this.maps.get(id);
+  }
+
   /** True when the point (fractions of the canvas) lands on a visible pixel of the layer. */
   hit(layer: StudioLayer, canvas: CanvasSize, u: number, v: number): boolean {
     const box = boxOf(layer, canvas);
@@ -87,6 +93,25 @@ export class AlphaMap {
     const py = Math.min(map.height - 1, Math.floor(lv * map.height));
     return map.data[(py * map.width + px) * 4 + 3] > 16;
   }
+}
+
+/** The picture drawn at a given long side, as pixels, keeping the canvas's shape. */
+function rasterOf(img: HTMLImageElement, longSide: number, aspect: number): Raster {
+  const width = Math.max(1, Math.round(aspect >= 1 ? longSide : longSide * aspect));
+  const height = Math.max(1, Math.round(aspect >= 1 ? longSide / aspect : longSide));
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  ctx.drawImage(img, 0, 0, width, height);
+  return { data: ctx.getImageData(0, 0, width, height).data, width, height };
+}
+
+/** Where each layer best sits over the original picture. See lib/layerAlign. */
+export async function alignLayers(pictureUrl: string, canvas: CanvasSize, layers: AlignInput[]): Promise<Record<number, Placement>> {
+  const img = await loadImage(pictureUrl);
+  const aspect = canvas.width / canvas.height;
+  return alignOnRasters(rasterOf(img, 96, aspect), rasterOf(img, 256, aspect), canvas, layers);
 }
 
 const MAX_EXPORT = 4096;

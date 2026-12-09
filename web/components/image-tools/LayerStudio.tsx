@@ -3,16 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Download, Layers, RotateCcw, Save, Sparkles, Square, Trash2, X } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
-import { FULL_CROP, initialPlacement, spreadCards, type Card, type Crop } from "@/lib/layers";
+import { FULL_CROP, initialPlacement, spreadCards, type Card, type Crop, type Placement } from "@/lib/layers";
+import type { AlignInput } from "@/lib/layerAlign";
 import { saveBlob, slug } from "@/lib/saveBlob";
 import type { GeneratedImageMeta } from "@/lib/types";
 import LayerList from "./LayerList";
-import { AlphaMap, boxOf, renderComposite, type StudioLayer } from "./layerCanvas";
+import { AlphaMap, alignLayers, boxOf, renderComposite, type StudioLayer } from "./layerCanvas";
 
 const EXPLODE_STEP = 90; // px between layers in the spread-out view
 const EASE = "0.6s cubic-bezier(0.2, 0.8, 0.2, 1)";
 
 const pad = (n: number) => String(n + 1).padStart(2, "0");
+const samePlace = (a: Placement, b: Placement) => Math.abs(a.x - b.x) < 1e-6 && Math.abs(a.y - b.y) < 1e-6 && Math.abs(a.w - b.w) < 1e-6;
 const secondary = "flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-text-primary transition-colors hover:bg-white/[0.09] disabled:opacity-40";
 const seg = (on: boolean) =>
   `flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${on ? "bg-white/15 text-white shadow-sm" : "text-text-secondary hover:text-text-primary"}`;
@@ -38,9 +40,11 @@ export default function LayerStudio({
   const source = useMemo(() => image.layers ?? [], [image.layers]);
   const canvasSize = useMemo(() => ({ width: image.width, height: image.height }), [image.width, image.height]);
 
+  // Where the model's layers really belong over the original, once worked out.
+  const [aligned, setAligned] = useState<Record<number, Placement>>({});
   const startingLayers = useCallback(
-    (): StudioLayer[] => source.map((l, id) => ({ ...l, id, place: initialPlacement(l, canvasSize, source[0] ?? l), visible: true })),
-    [source, canvasSize],
+    (): StudioLayer[] => source.map((l, id) => ({ ...l, id, place: aligned[id] ?? initialPlacement(l, canvasSize, source[0] ?? l), visible: true })),
+    [source, canvasSize, aligned],
   );
   const [layers, setLayers] = useState<StudioLayer[]>(startingLayers);
   const [selected, setSelected] = useState<number | null>(null);
@@ -63,7 +67,7 @@ export default function LayerStudio({
     if (!el) return;
     const measure = () => {
       const ratio = canvasSize.width / canvasSize.height;
-      const w = Math.max(0, Math.min(el.clientWidth - 40, (el.clientHeight - 56) * ratio));
+      const w = Math.max(0, Math.min(el.clientWidth - 40, (el.clientHeight - 84) * ratio));
       setFit({ w, h: w / ratio });
     };
     measure();
@@ -72,15 +76,35 @@ export default function LayerStudio({
     return () => observer.disconnect();
   }, [canvasSize]);
 
+  // Read each layer's pixels (to trim it and to hit-test it), then line the
+  // layers up with the original picture: the model redraws objects and does not
+  // always keep their size or spot. Anything the user has already dragged is kept.
   useEffect(() => {
     let live = true;
-    source.forEach((l, id) => {
-      void alpha.current.add({ ...l, id, place: { x: 0, y: 0, w: 1 }, visible: true }).then((crop) => {
+    const pictureUrl = image.thumbnailUrl ?? `/api/images/${image.id}/download`;
+    void Promise.all(
+      source.map(async (l, id) => {
+        const crop = await alpha.current.add({ ...l, id, place: { x: 0, y: 0, w: 1 }, visible: true });
         if (live) setTrims((prev) => ({ ...prev, [id]: crop }));
+        return crop;
+      }),
+    ).then(async (crops) => {
+      if (!live) return;
+      const inputs: AlignInput[] = [];
+      source.forEach((l, id) => {
+        const pixels = alpha.current.raster(id);
+        if (id > 0 && pixels) inputs.push({ id, width: l.width, height: l.height, pixels, crop: crops[id], start: initialPlacement(l, canvasSize, source[0] ?? l) });
       });
+      const found = await alignLayers(pictureUrl, canvasSize, inputs).catch(() => ({}) as Record<number, Placement>);
+      if (!live || Object.keys(found).length === 0) return;
+      setAligned(found);
+      setLayers((prev) => prev.map((l) => {
+        const start = initialPlacement(l, canvasSize, source[0] ?? l);
+        return found[l.id] && samePlace(l.place, start) ? { ...l, place: found[l.id] } : l;
+      }));
     });
     return () => { live = false; };
-  }, [source]);
+  }, [source, canvasSize, image.id, image.thumbnailUrl]);
 
   const spread = useMemo(() => spreadCards(layers, trims, canvasSize), [layers, trims, canvasSize]);
   const flatCard = useCallback((l: StudioLayer): Card => {
@@ -333,6 +357,7 @@ export default function LayerStudio({
         <aside className="flex min-h-0 flex-1 flex-col border-t border-white/[0.07] bg-black/20 backdrop-blur-sm lg:w-[22rem] lg:flex-none lg:border-l lg:border-t-0">
           <LayerList
             layers={layers}
+            trims={trims}
             selected={selected}
             busy={busy}
             onSelect={setSelected}

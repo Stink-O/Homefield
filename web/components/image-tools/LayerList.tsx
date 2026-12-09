@@ -1,7 +1,29 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Download, Eye, EyeOff } from "lucide-react";
+import { FULL_CROP, type Crop } from "@/lib/layers";
 import type { StudioLayer } from "./layerCanvas";
+
+/** The layer's visible content, trimmed and fitted to a square, so a small object is still recognisable. */
+function Thumb({ layer, crop, className }: { layer: StudioLayer; crop: Crop; className: string }) {
+  const cw = crop.x1 - crop.x0;
+  const ch = crop.y1 - crop.y0;
+  const aspect = (cw * layer.width) / (ch * layer.height);
+  const box = aspect >= 1 ? { width: "100%", height: `${100 / aspect}%` } : { width: `${100 * aspect}%`, height: "100%" };
+  return (
+    <span className={`checkerboard relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg ${className}`}>
+      <span className="relative block overflow-hidden" style={box}>
+        <img
+          src={layer.thumbnailUrl}
+          alt=""
+          draggable={false}
+          className="absolute max-w-none"
+          style={{ width: `${100 / cw}%`, left: `${(-crop.x0 / cw) * 100}%`, top: `${(-crop.y0 / ch) * 100}%` }}
+        />
+      </span>
+    </span>
+  );
+}
 
 const icon = "flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:bg-white/10 hover:text-text-primary disabled:opacity-25 disabled:hover:bg-transparent";
 
@@ -12,6 +34,7 @@ const icon = "flex h-8 w-8 items-center justify-center rounded-lg text-text-seco
  */
 export default function LayerList({
   layers,
+  trims,
   selected,
   busy,
   onSelect,
@@ -20,6 +43,8 @@ export default function LayerList({
   onDownload,
 }: {
   layers: StudioLayer[];
+  /** Where each layer's visible content lies, as fractions of its sheet. */
+  trims: Record<number, Crop>;
   selected: number | null;
   busy: string | null;
   onSelect: (id: number) => void;
@@ -44,7 +69,7 @@ export default function LayerList({
                 on ? "border-accent/50 bg-accent/10 shadow-[0_0_0_1px_rgba(163,230,53,0.15)]" : "border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.06]"
               } ${l.visible ? "" : "opacity-50"}`}
             >
-              <img src={l.thumbnailUrl} alt="" draggable={false} className="checkerboard h-14 w-14 shrink-0 rounded-lg object-contain lg:h-11 lg:w-11" />
+              <Thumb layer={l} crop={trims[l.id] ?? FULL_CROP} className="h-14 w-14 lg:h-11 lg:w-11" />
               <span className="min-w-0 text-center lg:flex-1 lg:text-left">
                 <span className="block max-w-full truncate text-xs font-medium text-text-primary lg:text-sm">{l.label}</span>
                 <span className="hidden text-[11px] text-text-secondary/60 lg:block">{l.width} × {l.height}</span>

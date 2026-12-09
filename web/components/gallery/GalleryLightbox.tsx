@@ -11,6 +11,25 @@ import { agentLabelOf } from "../agent/agentTheme";
 
 const PROMPT_TRUNCATE_LENGTH = 120;
 
+function ReferenceThumbs({ urls, onOpen }: { urls: string[]; onOpen: (index: number) => void }) {
+  return (
+    <div className="flex flex-wrap gap-1 justify-end max-w-[60%]">
+      {urls.map((url, i) => (
+        <button
+          key={i}
+          type="button"
+          onClick={() => onOpen(i)}
+          title={`View reference ${i + 1}`}
+          aria-label={`View reference ${i + 1}`}
+          className="h-8 w-8 overflow-hidden rounded hover:ring-2 hover:ring-[var(--chrome-border-strong)] transition-all max-sm:h-10 max-sm:w-10"
+        >
+          <img src={url} alt="" className="h-full w-full object-cover" />
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // Shared lightbox rendered at the Gallery level
 export default function GalleryLightbox({
   image,
@@ -144,7 +163,7 @@ export default function GalleryLightbox({
     <>
       {/* ── Mobile action bar (hidden on sm+) ── */}
       <div
-        className="sm:hidden bg-surface px-6 py-5 rounded-t-2xl"
+        className="sm:hidden bg-surface px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] rounded-t-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Row 1: primary actions */}
@@ -154,7 +173,7 @@ export default function GalleryLightbox({
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent">
                 <Wand2 size={22} className="text-black" />
               </div>
-              <span className="text-xs text-text-secondary/80 font-medium">Restore</span>
+              <span className="text-xs text-text-secondary/92 font-medium">Restore</span>
             </button>
           )}
           {onReference && (
@@ -162,14 +181,14 @@ export default function GalleryLightbox({
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--border)]">
                 <ImagePlus size={22} className="text-text-primary" />
               </div>
-              <span className="text-xs text-text-secondary/80 font-medium">Reference</span>
+              <span className="text-xs text-text-secondary/92 font-medium">Reference</span>
             </button>
           )}
           <button onClick={handleDownload} className="flex flex-col items-center gap-2">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--border)]">
               <Download size={22} className="text-text-primary" />
             </div>
-            <span className="text-xs text-text-secondary/80 font-medium">Download</span>
+            <span className="text-xs text-text-secondary/92 font-medium">Download</span>
           </button>
         </div>
 
@@ -179,26 +198,26 @@ export default function GalleryLightbox({
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--border)]">
               {copiedPanel ? <Check size={22} className="text-accent" /> : <Copy size={22} className="text-text-primary" />}
             </div>
-            <span className="text-xs text-text-secondary/80 font-medium">Copy Prompt</span>
+            <span className="text-xs text-text-secondary/92 font-medium">Copy Prompt</span>
           </button>
           <button onClick={handleDeleteMobile} className="flex flex-col items-center gap-2">
             <div className={`flex h-14 w-14 items-center justify-center rounded-2xl transition-colors ${deleteConfirm ? "bg-red-500" : "bg-[var(--border)]"}`}>
               <Trash2 size={22} className={deleteConfirm ? "text-white" : "text-red-400"} />
             </div>
-            <span className="text-xs text-text-secondary/80 font-medium">{deleteConfirm ? "Confirm?" : "Delete"}</span>
+            <span className="text-xs text-text-secondary/92 font-medium">{deleteConfirm ? "Confirm?" : "Delete"}</span>
           </button>
-          <button onClick={() => setSeeAll((v) => !v)} className="flex flex-col items-center gap-2">
+          <button onClick={() => setSeeAll((v) => !v)} aria-expanded={seeAll} className="flex flex-col items-center gap-2">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--border)]">
               <Info size={22} className={seeAll ? "text-accent" : "text-text-primary"} />
             </div>
-            <span className="text-xs text-text-secondary/80 font-medium">Details</span>
+            <span className="text-xs text-text-secondary/92 font-medium">Details</span>
           </button>
         </div>
 
         {onImageTool && (
           <button
             onClick={() => setToolsOpen(true)}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--border)] py-3 text-sm font-medium text-text-primary"
+            className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[var(--border)] py-3 text-sm font-medium text-text-primary"
           >
             <Sparkles size={16} className="text-accent" />
             Nano Banana 3 tools
@@ -215,7 +234,7 @@ export default function GalleryLightbox({
                 {isLongPrompt && !promptExpanded && (
                   <>
                     {"... "}
-                    <button onClick={() => setPromptExpanded(true)} className="text-text-secondary/50 hover:text-text-secondary transition-colors underline underline-offset-2">
+                    <button onClick={() => setPromptExpanded(true)} className="text-text-secondary/75 hover:text-text-secondary transition-colors underline underline-offset-2">
                       Show more
                     </button>
                   </>
@@ -223,7 +242,7 @@ export default function GalleryLightbox({
                 {isLongPrompt && promptExpanded && (
                   <>
                     {" "}
-                    <button onClick={() => setPromptExpanded(false)} className="text-text-secondary/50 hover:text-text-secondary transition-colors underline underline-offset-2">
+                    <button onClick={() => setPromptExpanded(false)} className="text-text-secondary/75 hover:text-text-secondary transition-colors underline underline-offset-2">
                       Show less
                     </button>
                   </>
@@ -261,18 +280,7 @@ export default function GalleryLightbox({
               {image.referenceImageDataUrls && image.referenceImageDataUrls.length > 0 && (
                 <div className="flex justify-between items-start py-2">
                   <span className="text-xs text-text-secondary mt-1">References ({image.referenceImageDataUrls.length})</span>
-                  <div className="flex flex-wrap gap-1 justify-end max-w-[60%]">
-                    {image.referenceImageDataUrls.map((url, i) => (
-                      <img
-                        key={i}
-                        src={url}
-                        alt={`Reference ${i + 1}`}
-                        className="h-8 w-8 rounded object-cover cursor-pointer hover:ring-2 hover:ring-[var(--chrome-border-strong)] transition-all"
-                        onClick={() => setRefPreviewIndex(i)}
-                        title={`View reference ${i + 1}`}
-                      />
-                    ))}
-                  </div>
+                  <ReferenceThumbs urls={image.referenceImageDataUrls} onOpen={setRefPreviewIndex} />
                 </div>
               )}
             </div>
@@ -282,18 +290,18 @@ export default function GalleryLightbox({
 
       {/* ── Desktop info panel (hidden on mobile) ── */}
       <div
-        className="hidden sm:flex w-72 h-full flex-shrink-0 flex-col overflow-y-auto bg-surface border-l border-[var(--border)]"
+        className="hidden sm:flex w-full h-full flex-shrink-0 flex-col overflow-y-auto bg-surface"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-5 space-y-5 flex flex-col flex-1">
 
           <div>
             <div className="flex items-center">
-              <SlidersHorizontal size={11} className="text-text-secondary/50" />
-              <span className="text-[10px] uppercase tracking-wide text-text-secondary/60 font-medium flex-1 ml-1.5">PROMPT</span>
+              <SlidersHorizontal size={11} className="text-text-secondary/75" />
+              <span className="text-[11px] uppercase tracking-wide text-text-secondary/80 font-medium flex-1 ml-1.5">Prompt</span>
               <button
                 onClick={handleCopyPanel}
-                className="rounded-md border border-[var(--border)] bg-[var(--border)] px-2 py-0.5 text-[10px] text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1"
+                className="rounded-md border border-[var(--border)] bg-[var(--border)] px-2.5 py-1 text-[11px] text-text-secondary hover:text-text-primary transition-colors flex items-center gap-1"
               >
                 {copiedPanel ? <Check size={10} /> : <Copy size={10} />}
                 {copiedPanel ? "Copied" : "Copy"}
@@ -307,7 +315,7 @@ export default function GalleryLightbox({
                     {"... "}
                     <button
                       onClick={() => setPromptExpanded(true)}
-                      className="text-text-secondary/50 hover:text-text-secondary transition-colors underline underline-offset-2"
+                      className="text-text-secondary/75 hover:text-text-secondary transition-colors underline underline-offset-2"
                     >
                       Show more
                     </button>
@@ -318,7 +326,7 @@ export default function GalleryLightbox({
                     {" "}
                     <button
                       onClick={() => setPromptExpanded(false)}
-                      className="text-text-secondary/50 hover:text-text-secondary transition-colors underline underline-offset-2"
+                      className="text-text-secondary/75 hover:text-text-secondary transition-colors underline underline-offset-2"
                     >
                       Show less
                     </button>
@@ -332,8 +340,8 @@ export default function GalleryLightbox({
 
           <div>
             <div className="flex items-center">
-              <Info size={11} className="text-text-secondary/50" />
-              <span className="text-[10px] uppercase tracking-wide text-text-secondary/60 font-medium ml-1.5">INFORMATION</span>
+              <Info size={11} className="text-text-secondary/75" />
+              <span className="text-[11px] uppercase tracking-wide text-text-secondary/80 font-medium ml-1.5">Information</span>
             </div>
             <div className="mt-2">
               <div className="flex justify-between items-center py-2 border-b border-[var(--border)]">
@@ -370,34 +378,25 @@ export default function GalleryLightbox({
                   {image.referenceImageDataUrls && image.referenceImageDataUrls.length > 0 && (
                     <div className="flex justify-between items-start py-2 border-b border-[var(--border)]">
                       <span className="text-xs text-text-secondary mt-1">References ({image.referenceImageDataUrls.length})</span>
-                      <div className="flex flex-wrap gap-1 justify-end max-w-[60%]">
-                        {image.referenceImageDataUrls.map((url, i) => (
-                          <img
-                            key={i}
-                            src={url}
-                            alt={`Reference ${i + 1}`}
-                            className="h-8 w-8 rounded object-cover cursor-pointer hover:ring-2 hover:ring-[var(--chrome-border-strong)] transition-all"
-                            onClick={() => setRefPreviewIndex(i)}
-                            title={`View reference ${i + 1}`}
-                          />
-                        ))}
-                      </div>
+                      <ReferenceThumbs urls={image.referenceImageDataUrls} onOpen={setRefPreviewIndex} />
                     </div>
                   )}
                 </>
               )}
 
-              <div
-                className="flex justify-between items-center py-2 cursor-pointer hover:opacity-80 transition-opacity"
+              <button
+                type="button"
+                aria-expanded={seeAll}
+                className="flex w-full justify-between items-center py-2 hover:opacity-80 transition-opacity"
                 onClick={() => setSeeAll((prev) => !prev)}
               >
-                <span className="text-xs text-text-secondary">See all</span>
+                <span className="text-xs text-text-secondary">{seeAll ? "Show less" : "See all"}</span>
                 <ChevronDown
                   size={13}
                   className="text-text-secondary transition-transform"
                   style={{ transform: seeAll ? "rotate(180deg)" : "rotate(0deg)" }}
                 />
-              </div>
+              </button>
             </div>
           </div>
 
@@ -405,7 +404,7 @@ export default function GalleryLightbox({
             {onImageTool && (
               <button
                 onClick={(e) => { e.stopPropagation(); setToolsOpen(true); }}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2 text-xs text-text-secondary hover:text-text-primary transition-colors"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-xs text-text-secondary hover:text-text-primary transition-colors"
               >
                 <Sparkles size={13} className="text-accent" />
                 Nano Banana 3 tools
@@ -413,7 +412,7 @@ export default function GalleryLightbox({
             )}
             <button
               onClick={handleDownload}
-              className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2 text-xs text-text-secondary hover:text-text-primary transition-colors"
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-xs text-text-secondary hover:text-text-primary transition-colors"
             >
               <Download size={13} />
               Download
@@ -421,7 +420,7 @@ export default function GalleryLightbox({
             {onRestore && (
               <button
                 onClick={handleRestorePanel}
-                className="w-full flex items-center justify-center gap-2 rounded-xl bg-accent/15 border border-accent/25 py-2 text-xs font-medium text-accent hover:bg-accent/25 transition-colors"
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-accent/15 border border-accent/25 py-2.5 text-xs font-medium text-accent hover:bg-accent/25 transition-colors"
               >
                 <Wand2 size={13} />
                 Restore to prompt

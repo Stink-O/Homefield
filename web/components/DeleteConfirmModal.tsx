@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Trash2 } from "lucide-react";
+import { useModalBehavior } from "@/lib/hooks/useModalBehavior";
 
 interface DeleteConfirmModalProps {
   open: boolean;
@@ -13,12 +13,7 @@ interface DeleteConfirmModalProps {
 }
 
 export default function DeleteConfirmModal({ open, count = 1, onConfirm, onCancel }: DeleteConfirmModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onCancel(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onCancel]);
+  const dialogRef = useModalBehavior({ active: open, onClose: onCancel });
 
   if (typeof document === "undefined") return null;
 
@@ -35,11 +30,16 @@ export default function DeleteConfirmModal({ open, count = 1, onConfirm, onCance
             onClick={onCancel}
           />
           <motion.div
+            ref={dialogRef}
+            role="alertdialog"
+            aria-modal="true"
+            aria-label={`Delete ${count === 1 ? "image" : `${count} images`}`}
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.95, y: 8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 8 }}
             transition={{ duration: 0.15, ease: [0.23, 1, 0.32, 1] }}
-            className="fixed inset-0 z-[501] flex items-center justify-center pointer-events-none p-4"
+            className="fixed inset-0 z-[501] flex items-center justify-center pointer-events-none p-4 outline-none"
           >
             <div className="pointer-events-auto glass rounded-2xl p-6 max-w-sm w-full shadow-2xl border border-[var(--border)]">
               <div className="flex items-center gap-3 mb-1">
@@ -50,19 +50,19 @@ export default function DeleteConfirmModal({ open, count = 1, onConfirm, onCance
                   Delete {count === 1 ? "image" : `${count} images`}?
                 </h2>
               </div>
-              <p className="mt-1 mb-5 text-sm text-text-secondary/60 pl-12">
+              <p className="mt-1 mb-5 text-sm text-text-secondary/80 pl-12">
                 This cannot be undone.
               </p>
               <div className="flex gap-2 justify-end">
                 <button
                   onClick={onCancel}
-                  className="rounded-xl px-4 py-2 text-sm font-medium text-text-secondary bg-[var(--border)] hover:text-text-primary transition-colors"
+                  className="rounded-xl px-4 py-2 text-sm font-medium text-text-secondary bg-[var(--border)] hover:text-text-primary transition-colors max-sm:min-h-11"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={onConfirm}
-                  className="rounded-xl px-4 py-2 text-sm font-semibold text-white bg-red-500/80 hover:bg-red-500 transition-colors"
+                  className="rounded-xl px-4 py-2 text-sm font-semibold text-white bg-red-500 hover:bg-red-600 transition-colors max-sm:min-h-11"
                 >
                   Delete
                 </button>

@@ -65,14 +65,14 @@ export default function ShimmerPlaceholder({ prompt, startedAt, failed, errorMes
         <div className="absolute inset-0 ring-1 ring-inset ring-red-500/20" />
         <div className="absolute inset-0 flex flex-col items-center justify-center p-4 gap-2">
           <AlertCircle size={16} className="text-red-400/50 shrink-0" />
-          <p className="text-center text-xs text-text-secondary/70 line-clamp-2 max-w-[80%]">
+          <p className="text-center text-xs text-text-secondary/88 line-clamp-2 max-w-[80%]">
             {errorMessage || "Generation failed"}
           </p>
           <div className="mt-1 flex items-center gap-2">
             {onRetry && (
               <button
                 onClick={onRetry}
-                className="flex items-center gap-1.5 rounded-lg bg-[var(--chrome-surface)] px-3 py-1.5 text-[11px] font-medium text-text-secondary transition-colors hover:bg-[var(--chrome-surface-hover)] hover:text-text-primary"
+                className="tap-target flex items-center justify-center gap-1.5 rounded-lg bg-[var(--chrome-surface)] px-3 py-1.5 text-[11px] font-medium text-text-secondary transition-colors hover:bg-[var(--chrome-surface-hover)] hover:text-text-primary"
               >
                 <RefreshCw size={11} />
                 Retry
@@ -81,7 +81,7 @@ export default function ShimmerPlaceholder({ prompt, startedAt, failed, errorMes
             {onCancel && (
               <button
                 onClick={onCancel}
-                className="flex items-center gap-1.5 rounded-lg bg-[var(--chrome-surface)] px-3 py-1.5 text-[11px] font-medium text-text-secondary transition-colors hover:bg-[var(--chrome-surface-hover)] hover:text-text-primary"
+                className="tap-target flex items-center justify-center gap-1.5 rounded-lg bg-[var(--chrome-surface)] px-3 py-1.5 text-[11px] font-medium text-text-secondary transition-colors hover:bg-[var(--chrome-surface-hover)] hover:text-text-primary"
               >
                 <X size={11} />
                 Dismiss
@@ -98,12 +98,12 @@ export default function ShimmerPlaceholder({ prompt, startedAt, failed, errorMes
       {/* Shimmer sweep */}
       <div className="shimmer absolute inset-0" />
 
-      {/* Accent pulse border */}
-      <div className="absolute inset-0 ring-1 ring-inset ring-accent/30 animate-pulse" />
+      {/* Accent border. Static: the shimmer sweep already says work is happening. */}
+      <div className="absolute inset-0 ring-1 ring-inset ring-accent/30" />
 
       {/* Prompt label */}
       <div className="absolute inset-0 flex items-center justify-center p-4">
-        <p className="text-center text-xs text-text-secondary/60 line-clamp-2 max-w-[80%]">
+        <p className="text-center text-xs text-text-secondary/80 line-clamp-2 max-w-[80%]">
           {prompt}
         </p>
       </div>
@@ -120,13 +120,13 @@ export default function ShimmerPlaceholder({ prompt, startedAt, failed, errorMes
         {agentLabel && <AgentBadge label={agentLabel} onImage compactLabel className="min-w-0 shrink" />}
         <span
           className={`text-[10px] font-mono ${
-            isGenerating ? "text-green-400/90" : "text-text-secondary/60"
+            isGenerating ? "text-green-400/90" : "text-text-secondary/80"
           }`}
         >
           {isGenerating ? "Generating..." : "Preparing..."}
         </span>
         {showElapsed && (
-          <span className="hidden [@container(min-width:140px)]:inline text-[10px] font-mono text-text-secondary/40">
+          <span className="hidden [@container(min-width:140px)]:inline text-[10px] font-mono text-text-secondary/75">
             {elapsed}s
           </span>
         )}
@@ -134,9 +134,10 @@ export default function ShimmerPlaceholder({ prompt, startedAt, failed, errorMes
           <button
             onClick={onCancel}
             title="Cancel"
-            className="ml-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded text-text-secondary/50 transition-colors hover:text-text-secondary"
+            aria-label="Cancel generation"
+            className="tap-target -my-2 ml-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded text-text-secondary/75 transition-colors hover:text-text-secondary"
           >
-            <X size={10} />
+            <X size={12} />
           </button>
         )}
       </div>

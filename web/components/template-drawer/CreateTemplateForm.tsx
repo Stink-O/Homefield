@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { X, Upload } from "lucide-react";
 import { type UserTemplate } from "@/lib/storage";
 import { processImageFile } from "./constants";
@@ -25,6 +25,7 @@ export default function CreateTemplateForm({
   const [saving, setSaving]                   = useState(false);
   const [saveFailed, setSaveFailed]           = useState(false);
   const fileInputRef                          = useRef<HTMLInputElement>(null);
+  const uid                                   = useId();
 
   // Paste handler for the image zone
   useEffect(() => {
@@ -105,10 +106,19 @@ export default function CreateTemplateForm({
 
         {/* Image upload zone */}
         <div>
-          <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
+          <span id={`${uid}-image`} className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
             Image <span className="text-accent">*</span>
-          </label>
+          </span>
           <div
+            role={formImage ? undefined : "button"}
+            tabIndex={formImage ? undefined : 0}
+            aria-labelledby={formImage ? undefined : `${uid}-image`}
+            onKeyDown={(e) => {
+              if (!formImage && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
             className={`relative rounded-xl border-2 border-dashed overflow-hidden transition-all duration-150 cursor-pointer ${
               dragOver
                 ? "border-accent/60 bg-accent/5"
@@ -128,7 +138,7 @@ export default function CreateTemplateForm({
                 <div className="absolute inset-0 bg-black/0 group-hover/img:bg-black/40 transition-colors flex items-center justify-center">
                   <button
                     onClick={(e) => { e.stopPropagation(); setFormImage(null); }}
-                    className="opacity-0 group-hover/img:opacity-100 pointer-coarse:opacity-100 flex items-center gap-1.5 rounded-lg bg-black/60 px-3 py-1.5 text-xs text-white transition-opacity"
+                    className="opacity-0 group-hover/img:opacity-100 focus-visible:opacity-100 max-sm:opacity-100 pointer-coarse:opacity-100 flex min-h-8 max-sm:min-h-10 items-center gap-1.5 rounded-lg bg-black/70 px-3 py-1.5 text-xs text-white transition-opacity"
                   >
                     <X size={12} /> Remove
                   </button>
@@ -142,7 +152,7 @@ export default function CreateTemplateForm({
               </div>
             )}
           </div>
-          {formErrors.image && <p className="mt-1.5 text-xs text-red-400">{formErrors.image}</p>}
+          {formErrors.image && <p role="alert" className="mt-1.5 text-xs text-red-400">{formErrors.image}</p>}
           <input
             ref={fileInputRef}
             type="file"
@@ -158,10 +168,11 @@ export default function CreateTemplateForm({
 
         {/* Title */}
         <div>
-          <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
+          <label htmlFor={`${uid}-title`} className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
             Title <span className="text-accent">*</span>
           </label>
           <input
+            id={`${uid}-title`}
             type="text"
             value={formTitle}
             onChange={(e) => {
@@ -177,7 +188,7 @@ export default function CreateTemplateForm({
           />
           <div className="flex justify-between mt-1">
             {formErrors.title
-              ? <p className="text-xs text-red-400">{formErrors.title}</p>
+              ? <p role="alert" className="text-xs text-red-400">{formErrors.title}</p>
               : <span />
             }
             <span className="text-[11px] text-text-secondary/75 tabular-nums">{formTitle.length}/60</span>
@@ -186,10 +197,11 @@ export default function CreateTemplateForm({
 
         {/* Description */}
         <div>
-          <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
+          <label htmlFor={`${uid}-description`} className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
             Description <span className="text-text-secondary/75 font-normal normal-case tracking-normal">optional</span>
           </label>
           <input
+            id={`${uid}-description`}
             type="text"
             value={formDescription}
             onChange={(e) => {
@@ -205,10 +217,11 @@ export default function CreateTemplateForm({
 
         {/* Prompt content */}
         <div>
-          <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
+          <label htmlFor={`${uid}-prompt`} className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
             Prompt <span className="text-accent">*</span>
           </label>
           <textarea
+            id={`${uid}-prompt`}
             value={formContent}
             onChange={(e) => {
               setFormContent(e.target.value);
@@ -223,27 +236,27 @@ export default function CreateTemplateForm({
           />
           <div className="flex justify-between mt-1">
             {formErrors.content
-              ? <p className="text-xs text-red-400">{formErrors.content}</p>
+              ? <p role="alert" className="text-xs text-red-400">{formErrors.content}</p>
               : <span className="text-xs text-text-secondary/75">Minimum 20 characters</span>
             }
             <span className="text-[11px] text-text-secondary/75 tabular-nums">{formContent.length}</span>
           </div>
         </div>
 
-        {saveFailed && <p className="text-xs text-red-400">Could not save the template. Try again.</p>}
+        {saveFailed && <p role="alert" className="text-xs text-red-400">Could not save the template. Try again.</p>}
 
         {/* Actions */}
         <div className="flex items-center gap-3 pt-2">
           <button
             onClick={onCancel}
-            className="rounded-lg border border-[var(--chrome-border)] bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)] px-5 py-2.5 text-sm text-text-secondary hover:text-text-primary transition-colors"
+            className="rounded-lg border border-[var(--chrome-border)] bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)] px-5 py-2.5 text-sm text-text-secondary hover:text-text-primary transition-colors max-sm:min-h-11"
           >
             Cancel
           </button>
           <button
             onClick={handleSaveTemplate}
             disabled={saving}
-            className="flex-1 rounded-lg bg-accent hover:bg-accent-hover disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-black transition-colors"
+            className="flex-1 rounded-lg bg-accent hover:bg-accent-hover disabled:opacity-50 px-5 py-2.5 text-sm font-semibold text-black transition-colors max-sm:min-h-11"
           >
             {saving ? "Saving..." : "Save Template"}
           </button>

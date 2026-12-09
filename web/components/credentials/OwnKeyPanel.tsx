@@ -136,7 +136,7 @@ export default function OwnKeyPanel({ status, loading, busy, onSave, onClear, se
       {status.access === "shared" && !status.hasOwnKey && !showForm && (
         <button
           onClick={() => setShowForm(true)}
-          className="w-full rounded-xl border border-[var(--border)] bg-white/[0.03] px-3.5 py-2.5 text-sm text-text-secondary transition-colors hover:text-text-primary"
+          className="w-full rounded-xl border border-[var(--border)] bg-white/[0.03] px-3.5 py-2.5 text-sm text-text-secondary transition-colors hover:text-text-primary max-sm:min-h-11"
         >
           Use my own Google project instead
         </button>
@@ -151,12 +151,12 @@ export default function OwnKeyPanel({ status, loading, busy, onSave, onClear, se
             disabled={busy}
           />
 
-          {error && <p className="mt-3 text-xs text-red-400">{error}</p>}
+          {error && <p role="alert" className="mt-3 text-xs text-red-400">{error}</p>}
 
           <button
             onClick={save}
             disabled={busy || !json.trim()}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
+            className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
           >
             {saved ? (
               <><Check size={15} /> Saved</>

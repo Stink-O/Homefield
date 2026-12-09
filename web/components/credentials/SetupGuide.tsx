@@ -16,7 +16,8 @@ export default function SetupGuide() {
     <div className="mt-5 border-t border-[var(--border)] pt-4">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between text-left"
+        aria-expanded={open}
+        className="flex w-full items-center justify-between text-left max-sm:min-h-10"
       >
         <span className="text-sm text-text-primary">Don&apos;t have a key? Get $300 free credit</span>
         <ChevronDown

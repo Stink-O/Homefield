@@ -71,6 +71,8 @@ export default function UserTierPanel({ userId, username, access, hasOwnKey, onS
             <button
               key={tier}
               onClick={() => setChoice(tier)}
+              role="radio"
+              aria-checked={selected}
               className={`flex items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors ${
                 selected
                   ? "border-accent/40 bg-accent/10"
@@ -129,13 +131,13 @@ export default function UserTierPanel({ userId, username, access, hasOwnKey, onS
         <button
           onClick={apply}
           disabled={saving || !dirty}
-          className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className="rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-black transition-colors hover:bg-accent-hover disabled:opacity-50 max-sm:min-h-11"
         >
           {saving ? "Applying..." : "Apply tier"}
         </button>
         <button
           onClick={onCancel}
-          className="rounded-xl bg-[var(--chrome-surface-hover)] px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary"
+          className="rounded-xl bg-[var(--chrome-surface-hover)] px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary max-sm:min-h-11"
         >
           Cancel
         </button>

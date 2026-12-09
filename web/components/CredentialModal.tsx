@@ -220,7 +220,7 @@ export default function CredentialModal() {
                 This is the instance key. Everyone on the shared tier generates with it.
               </p>
 
-              {error && <p className="mt-3 text-xs text-red-400">{error}</p>}
+              {error && <p role="alert" className="mt-3 text-xs text-red-400">{error}</p>}
 
               <button
                 onClick={() => save({ json })}

@@ -31,7 +31,8 @@ export default function GalleryOriginFilter() {
             <button
               key={id}
               onClick={() => dispatch({ type: "SET_ORIGIN_FILTER", payload: id })}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-colors ${
+              aria-pressed={active}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-colors max-sm:min-h-10 ${
                 active ? activeClass : "bg-[var(--border)] text-text-secondary hover:text-text-primary border border-transparent"
               }`}
             >

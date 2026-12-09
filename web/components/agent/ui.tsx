@@ -55,7 +55,7 @@ export function OptionCard({
     <div
       className={`rounded-xl border p-3 transition-colors ${selected ? AGENT_SELECTED : AGENT_UNSELECTED}`}
     >
-      <button type="button" onClick={onClick} className="flex w-full items-start gap-3 text-left">
+      <button type="button" role="radio" aria-checked={selected} onClick={onClick} className="flex w-full items-start gap-3 text-left">
         <span
           className={`mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full border ${
             selected ? "border-accent bg-accent" : "border-[var(--chrome-border-strong)]"
@@ -86,6 +86,8 @@ export function CheckOption({
   return (
     <button
       type="button"
+      role="checkbox"
+      aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors ${
         checked ? AGENT_SELECTED : AGENT_UNSELECTED
@@ -129,8 +131,9 @@ export function SegmentedRow<T extends string>({
           <button
             key={opt.id}
             type="button"
+            aria-pressed={value === opt.id}
             onClick={() => onChange(opt.id)}
-            className={`rounded-xl border px-3 py-2 text-sm transition-colors ${
+            className={`rounded-xl border px-3 py-2 text-sm transition-colors max-sm:min-h-10 ${
               value === opt.id ? AGENT_SELECTED : AGENT_UNSELECTED
             }`}
           >
@@ -160,7 +163,7 @@ export function CopyBlock({ value, label }: { value: string; label?: string }) {
         <button
           type="button"
           onClick={handleCopy}
-          className={`flex flex-shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] transition-colors ${
+          className={`flex flex-shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] transition-colors max-sm:min-h-10 ${
             copied ? `bg-accent/15 ${AGENT_TEXT}` : "bg-[var(--border)] text-text-secondary hover:text-text-primary"
           }`}
         >

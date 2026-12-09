@@ -92,7 +92,7 @@ function Card({ view, onManage }: { view: CardView; onManage: () => void }) {
       {view.action && (
         <button
           onClick={onManage}
-          className="flex-shrink-0 rounded-lg bg-[var(--border)] px-3 py-2 text-xs text-text-secondary transition-colors hover:text-text-primary"
+          className="flex-shrink-0 rounded-lg bg-[var(--border)] px-3 py-2 text-xs text-text-secondary transition-colors hover:text-text-primary max-sm:min-h-10"
         >
           {view.action}
         </button>

@@ -1,7 +1,7 @@
 // Canvas work for the layers screen: where a layer sits, whether a point lands
 // on something visible, and flattening the layers into one picture.
 
-import { FULL_CROP, type Crop, type Placement } from "@/lib/layers";
+import { FULL_CROP, visibleBox, type Crop, type Placement } from "@/lib/layers";
 import { alignOnRasters, type AlignInput, type Raster } from "@/lib/layerAlign";
 
 export interface StudioLayer {
@@ -32,50 +32,17 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error(`Could not load ${url}`));
+    img.onerror = () => reject(new Error("Could not load an image"));
     img.src = url;
   });
 }
 
-const VISIBLE = 24; // alpha above this counts as part of the object
 const MAP_SIDE = 384; // the long side layer pixels are kept at; plenty for trimming, picking and matching
-
-/**
- * The smallest box holding the layer's visible pixels. A stray speck or a faint
- * halo far from the object must not stretch it to the whole sheet, so a row or
- * column only counts once it holds a couple of visible pixels.
- */
-function visibleBox(data: Uint8ClampedArray, width: number, height: number): Crop {
-  const cols = new Uint32Array(width);
-  const rows = new Uint32Array(height);
-  let any = false;
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      if (data[(y * width + x) * 4 + 3] > VISIBLE) {
-        cols[x]++;
-        rows[y]++;
-        any = true;
-      }
-    }
-  }
-  if (!any) return FULL_CROP;
-  const span = (counts: Uint32Array, min: number): [number, number] => {
-    let first = counts.findIndex((n) => n >= min);
-    let last = counts.length - 1 - [...counts].reverse().findIndex((n) => n >= min);
-    if (first < 0) { // a very thin object: accept any visible pixel
-      first = counts.findIndex((n) => n > 0);
-      last = counts.length - 1 - [...counts].reverse().findIndex((n) => n > 0);
-    }
-    return [first, last];
-  };
-  const [x0, x1] = span(cols, Math.max(2, Math.round(height * 0.004)));
-  const [y0, y1] = span(rows, Math.max(2, Math.round(width * 0.004)));
-  return { x0: x0 / width, y0: y0 / height, x1: (x1 + 1) / width, y1: (y1 + 1) / height };
-}
 
 /** Small copies of each layer's pixels, to ask "is anything visible here?". */
 export class AlphaMap {
   private maps = new Map<number, { data: Uint8ClampedArray; width: number; height: number }>();
+  private empties = new Set<number>();
 
   /** Remembers the layer's pixels and returns the box its visible content occupies. */
   async add(layer: StudioLayer): Promise<Crop> {
@@ -90,11 +57,18 @@ export class AlphaMap {
       ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
       const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
       this.maps.set(layer.id, { data, width: canvas.width, height: canvas.height });
-      return visibleBox(data, canvas.width, canvas.height);
+      const box = visibleBox(data, canvas.width, canvas.height);
+      if (!box) this.empties.add(layer.id);
+      return box ?? FULL_CROP;
     } catch {
       // Not loaded: hit-testing falls back to the layer's box.
       return FULL_CROP;
     }
+  }
+
+  /** True when the layer is fully transparent: there is nothing of it to show. */
+  isEmpty(id: number): boolean {
+    return this.empties.has(id);
   }
 
   /** The layer's remembered pixels, for matching it against the original picture. */
@@ -128,11 +102,20 @@ function rasterOf(img: HTMLImageElement, longSide: number, aspect: number): Rast
   return { data: ctx.getImageData(0, 0, width, height).data, width, height };
 }
 
-/** Where each layer best sits over the original picture. See lib/layerAlign. */
-export async function alignLayers(pictureUrl: string, canvas: CanvasSize, layers: AlignInput[]): Promise<Record<number, Placement>> {
-  const img = await loadImage(pictureUrl);
+/**
+ * Where each layer best sits over the original picture. See lib/layerAlign.
+ * The picture comes from `pictureUrl`, or from `fallbackUrl` if that cannot be loaded.
+ */
+export async function alignLayers(
+  pictureUrl: string,
+  fallbackUrl: string,
+  canvas: CanvasSize,
+  layers: AlignInput[],
+  options: { shouldStop?: () => boolean } = {},
+): Promise<Record<number, Placement>> {
+  const img = await loadImage(pictureUrl).catch(() => loadImage(fallbackUrl));
   const aspect = canvas.width / canvas.height;
-  return alignOnRasters(rasterOf(img, 96, aspect), rasterOf(img, 256, aspect), canvas, layers);
+  return alignOnRasters(rasterOf(img, 96, aspect), rasterOf(img, 256, aspect), canvas, layers, options);
 }
 
 const MAX_EXPORT = 4096;
@@ -143,18 +126,27 @@ export async function renderComposite(
   canvasSize: CanvasSize,
   options: { maxDim?: number; type?: "image/png" | "image/jpeg" } = {},
 ): Promise<Blob> {
-  const scale = Math.min(1, (options.maxDim ?? MAX_EXPORT) / Math.max(canvasSize.width, canvasSize.height));
+  // As sharp as the sharpest layer on it (a layer drawn at 2048 on a 1024 canvas keeps its detail),
+  // but never beyond the limit.
+  const detail = Math.max(1, ...layers.filter((l) => l.visible).map((l) => l.width / (l.place.w * canvasSize.width)));
+  const longSide = Math.max(canvasSize.width, canvasSize.height);
+  const scale = Math.min(longSide * detail, options.maxDim ?? MAX_EXPORT) / longSide;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(canvasSize.width * scale);
   canvas.height = Math.round(canvasSize.height * scale);
   const ctx = canvas.getContext("2d")!;
   for (const layer of layers) {
     if (!layer.visible) continue;
-    const img = await loadImage(layer.url);
+    const img = await loadImage(layer.url).catch(() => { throw new Error(`Could not load ${layer.label}`); });
     const box = boxOf(layer, canvasSize);
     ctx.drawImage(img, box.x * canvas.width, box.y * canvas.height, box.w * canvas.width, box.h * canvas.height);
   }
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not export the picture"))), options.type ?? "image/png", 0.92);
   });
+}
+
+/** One layer on its own, placed on a transparent canvas the size of the picture, however it is currently arranged. */
+export function renderLayer(layer: StudioLayer, canvasSize: CanvasSize): Promise<Blob> {
+  return renderComposite([{ ...layer, visible: true }], canvasSize);
 }

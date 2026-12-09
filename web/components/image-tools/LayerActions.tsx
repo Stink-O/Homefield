@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Download, Save, Sparkles, Trash2 } from "lucide-react";
 
 const secondary = "flex min-h-10 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-2 py-2 text-xs font-medium text-text-primary transition-colors hover:bg-white/[0.09] disabled:opacity-40";
@@ -29,6 +29,7 @@ export default function LayerActions({
   onDelete?: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const armedAt = useRef(0);
 
   // An armed delete disarms itself, so a stray second tap much later cannot destroy the split.
   useEffect(() => {
@@ -69,10 +70,17 @@ export default function LayerActions({
       </div>
       {onDelete && (
         <button
-          className="flex min-h-9 w-full items-center justify-center gap-2 text-xs text-red-400/80 transition-colors hover:text-red-400"
-          onClick={() => { if (!confirming) setConfirming(true); else onDelete(); }}
+          className="flex min-h-9 w-full items-center justify-center gap-2 text-xs text-red-400/80 transition-colors hover:text-red-400 disabled:opacity-50"
+          disabled={busy === "delete"}
+          onClick={() => {
+            if (!confirming) { armedAt.current = Date.now(); setConfirming(true); return; }
+            // A fast double-click is one deliberate tap, not a confirmation.
+            if (Date.now() - armedAt.current < 600) return;
+            setConfirming(false);
+            onDelete();
+          }}
         >
-          <Trash2 size={13} /> {confirming ? "Tap again to delete all layers" : "Delete"}
+          <Trash2 size={13} /> {busy === "delete" ? "Deleting…" : confirming ? "Tap again to delete all layers" : "Delete"}
         </button>
       )}
     </div>

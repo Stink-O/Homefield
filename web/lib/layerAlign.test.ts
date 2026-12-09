@@ -149,3 +149,120 @@ test("an almost empty layer is skipped", async () => {
   const tiny = layer(3, 50, 50, 1, 1);
   assert.deepEqual(await alignOnRasters(src, src, canvas, [tiny]), {});
 });
+
+// ---- A scene like a model's: flat-coloured shapes on a smooth gradient ----------------------------
+
+const S = 160;
+const scene = { width: S, height: S };
+type Shape = { cx: number; cy: number; inside: (x: number, y: number) => boolean; rgb: [number, number, number] };
+const disc = (cx: number, cy: number, r: number, rgb: [number, number, number]): Shape => ({ cx, cy, rgb, inside: (x, y) => (x - cx) ** 2 + (y - cy) ** 2 <= r * r });
+const square = (cx: number, cy: number, h: number, rgb: [number, number, number]): Shape => ({ cx, cy, rgb, inside: (x, y) => Math.abs(x - cx) <= h && Math.abs(y - cy) <= h });
+
+/** The picture: the gradient with the shapes painted in order (later ones on top). */
+function sceneOf(shapes: Shape[]): Raster {
+  const data = new Uint8ClampedArray(S * S * 4);
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      let rgb: [number, number, number] = [60 + x * 0.6, 60 + y * 0.6, 140 - (x + y) * 0.2];
+      for (const s of shapes) if (s.inside(x + 0.5, y + 0.5)) rgb = s.rgb;
+      data.set([...rgb, 255], (y * S + x) * 4);
+    }
+  }
+  return { data, width: S, height: S };
+}
+
+/** A full-size sheet holding one shape, redrawn `zoom` times bigger about its own middle and moved by (dx, dy). */
+function sheetOf(id: number, shape: Shape, zoom = 1, dx = 0, dy = 0): AlignInput {
+  const data = new Uint8ClampedArray(S * S * 4);
+  let x0 = S, y0 = S, x1 = 0, y1 = 0;
+  for (let Y = 0; Y < S; Y++) {
+    for (let X = 0; X < S; X++) {
+      const sx = shape.cx + (X + 0.5 - (shape.cx + dx)) / zoom;
+      const sy = shape.cy + (Y + 0.5 - (shape.cy + dy)) / zoom;
+      if (!shape.inside(sx, sy)) continue;
+      data.set([...shape.rgb, 255], (Y * S + X) * 4);
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X + 1); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y + 1);
+    }
+  }
+  return { id, width: S, height: S, pixels: { data, width: S, height: S }, crop: { x0: x0 / S, y0: y0 / S, x1: x1 / S, y1: y1 / S }, start: { x: 0, y: 0, w: 1 } };
+}
+
+/** Where on the picture (as a fraction) the middle of the shape ends up under a placement. */
+const landed = (p: { x: number; y: number; w: number }, shape: Shape, dx = 0, dy = 0) => ({
+  x: p.x + ((shape.cx + dx) / S) * p.w,
+  y: p.y + ((shape.cy + dy) / S) * p.w,
+});
+
+const red = disc(50, 60, 16, [210, 40, 40]);
+const green = square(110, 50, 18, [40, 190, 60]);
+const blue = disc(100, 115, 20, [50, 80, 220]);
+
+test("an object in the wrong place but the right size is moved without being resized", async () => {
+  const src = sceneOf([red, green, blue]);
+  const found = await alignOnRasters(src, src, scene, [sheetOf(1, red, 1, 25, -18)]);
+  const p = found[1];
+  assert.ok(p, "moved");
+  assert.ok(Math.abs(p.w - 1) < 0.05, `width ${p.w}`);
+  const at = landed(p, red, 25, -18);
+  assert.ok(Math.abs(at.x - 50 / S) < 0.02 && Math.abs(at.y - 60 / S) < 0.02, `landed ${at.x},${at.y}`);
+});
+
+test("an object drawn 2.2 times too big comes back to its size", async () => {
+  const src = sceneOf([red, green, blue]);
+  const found = await alignOnRasters(src, src, scene, [sheetOf(1, blue, 2.2)]);
+  const p = found[1];
+  assert.ok(p, "shrunk");
+  assert.ok(Math.abs(p.w - 1 / 2.2) < 0.04, `width ${p.w}`);
+  const at = landed(p, blue);
+  assert.ok(Math.abs(at.x - 100 / S) < 0.02 && Math.abs(at.y - 115 / S) < 0.02, `landed ${at.x},${at.y}`);
+});
+
+test("an object drawn half size is scaled back up", async () => {
+  const src = sceneOf([red, green, blue]);
+  const found = await alignOnRasters(src, src, scene, [sheetOf(1, green, 0.5)]);
+  const p = found[1];
+  assert.ok(p, "enlarged");
+  assert.ok(Math.abs(p.w - 2) < 0.2, `width ${p.w}`);
+});
+
+test("a layer partly hidden by another in the picture is still matched, and not moved when already right", async () => {
+  // The green square overlaps the red disc in the picture; each sheet holds its whole shape.
+  const overlapping = square(72, 60, 18, [40, 190, 60]);
+  const src = sceneOf([red, overlapping]);
+  const found = await alignOnRasters(src, src, scene, [sheetOf(1, red), sheetOf(2, overlapping)]);
+  assert.deepEqual(found, {});
+});
+
+test("a partly hidden layer that is the wrong size is still put right", async () => {
+  const overlapping = square(72, 60, 18, [40, 190, 60]);
+  const src = sceneOf([red, overlapping]);
+  const found = await alignOnRasters(src, src, scene, [sheetOf(1, red, 1.6), sheetOf(2, overlapping)]);
+  const p = found[1];
+  assert.ok(p, "red put right although the green covers part of it");
+  assert.ok(Math.abs(p.w - 1 / 1.6) < 0.05, `width ${p.w}`);
+  assert.equal(found[2], undefined, "the layer on top, already right, is left alone");
+});
+
+test("a tight cut-out of the right size moves to its place and keeps its size", async () => {
+  const src = sceneOf([red, green, blue]);
+  // The red disc cut out tight: a sheet only as big as the disc, starting in the middle of the picture.
+  const side = 34;
+  const data = new Uint8ClampedArray(side * side * 4);
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) if ((x + 0.5 - side / 2) ** 2 + (y + 0.5 - side / 2) ** 2 <= 16 * 16) data.set([...red.rgb, 255], (y * side + x) * 4);
+  const w = side / S;
+  const sprite: AlignInput = {
+    id: 1, width: side, height: side, pixels: { data, width: side, height: side },
+    crop: { x0: 1 / side, y0: 1 / side, x1: 1 - 1 / side, y1: 1 - 1 / side },
+    start: { x: (1 - w) / 2, y: (1 - w) / 2, w }, scaleRange: [0.7, 1.45],
+  };
+  const p = (await alignOnRasters(src, src, scene, [sprite]))[1];
+  assert.ok(p, "moved");
+  assert.ok(Math.abs(p.w / w - 1) < 0.06, `size ${p.w / w}`);
+  const middle = { x: p.x + 0.5 * p.w, y: p.y + 0.5 * p.w };
+  assert.ok(Math.abs(middle.x - 50 / S) < 0.02 && Math.abs(middle.y - 60 / S) < 0.02, `landed ${middle.x},${middle.y}`);
+});
+
+test("abandoning the work stops it", async () => {
+  const src = sceneOf([red, green, blue]);
+  await assert.rejects(alignOnRasters(src, src, scene, [sheetOf(1, red, 1.6), sheetOf(2, green, 1.6), sheetOf(3, blue, 1.6)], { shouldStop: () => true }));
+});

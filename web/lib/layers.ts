@@ -69,6 +69,12 @@ interface Size {
   height: number;
 }
 
+/** True when a layer is a full-size sheet like the background (as opposed to a tight cut-out). */
+export function isFullSheet(layer: Size, background: Size): boolean {
+  const within = (a: number, b: number) => Math.abs(a / b - 1) < 0.02;
+  return within(layer.width, background.width) && within(layer.height, background.height);
+}
+
 /** Width, as a fraction of the canvas, at which a sheet of this shape just fits inside it (1 when it has the canvas's shape). */
 export function containWidth(sheet: Size, canvas: Size): number {
   return Math.min(1, (canvas.height * sheet.width) / (canvas.width * sheet.height));
@@ -83,12 +89,31 @@ export function containWidth(sheet: Size, canvas: Size): number {
  * from. The user can drag it.
  */
 export function initialPlacement(layer: Size, canvas: Size, background: Size): Placement {
-  const within = (a: number, b: number) => Math.abs(a / b - 1) < 0.02;
-  const full = within(layer.width, background.width) && within(layer.height, background.height);
-  const fitted = containWidth(background, canvas);
+  const full = isFullSheet(layer, background);
+  // A sheet a little off the picture's shape (an imported picture rounded to a
+  // standard ratio) fills the canvas, losing a sliver at its edges, rather than
+  // leaving a see-through strip; a very different shape is fitted inside whole.
+  const shape = (background.width * canvas.height) / (background.height * canvas.width);
+  const fillsCanvas = Math.abs(shape - 1) <= NEAR_SHAPE;
+  const fitted = fillsCanvas ? Math.max(1, shape) : containWidth(background, canvas);
   const w = full ? fitted : fitted * (layer.width / background.width);
   const h = w * ((canvas.width * layer.height) / (layer.width * canvas.height));
   return { x: (1 - w) / 2, y: (1 - h) / 2, w };
+}
+
+const NEAR_SHAPE = 0.12;
+
+/**
+ * Keeps a layer from being dragged out of reach: its visible content may leave
+ * the canvas, but its middle may not, so there is always something to grab.
+ */
+export function keepOnCanvas(layer: Pick<SpreadLayer, "width" | "height">, place: Placement, crop: Crop, canvas: Size): Placement {
+  const card = naturalCard({ ...layer, place }, crop, canvas);
+  const cx = card.x + card.w / 2;
+  const cy = card.y + card.h / 2;
+  const dx = Math.min(1, Math.max(0, cx)) - cx;
+  const dy = Math.min(1, Math.max(0, cy)) - cy;
+  return dx === 0 && dy === 0 ? place : { ...place, x: place.x + dx, y: place.y + dy };
 }
 
 /** A region of a layer image, as fractions of it. */
@@ -180,6 +205,7 @@ export function spreadCards(layers: SpreadLayer[], trims: Record<number, Crop>, 
 const ROWS_HEIGHT = 0.9; // the rows together fill this much of the canvas's height
 const ROW_STACK_GAP = 0.04;
 const MAX_ROWS = 12;
+const MAX_ENLARGE = 3;
 
 /**
  * Places cut-outs in rows left of the canvas. One row if they all fit at a
@@ -196,7 +222,8 @@ function packCutouts(cutouts: { id: number; cx: number; w: number; h: number }[]
     const lines: { id: number; w: number; h: number }[][] = [[]];
     let used = 0;
     for (const c of sorted) {
-      const f = Math.min(1, band / c.h);
+      // A small object is shown larger than it is, up to a point, so that it can be seen at all.
+      const f = Math.min(MAX_ENLARGE, band / c.h);
       const card = { id: c.id, w: c.w * f, h: c.h * f };
       const line = lines[lines.length - 1];
       if (line.length > 0 && used + ROW_GAP + card.w > ROW_SPAN) {
@@ -222,3 +249,41 @@ function packCutouts(cutouts: { id: number; cx: number; w: number; h: number }[]
   }
   return out;
 }
+
+const VISIBLE = 24; // alpha above this counts as part of the object
+const TAIL = 0.004; // the share of an object's weight that may be trimmed from each edge as stray specks
+
+/**
+ * The smallest box holding the layer's visible pixels, or null when there are
+ * none. A stray speck or a faint halo far from the object must not stretch it to
+ * the whole sheet, so each edge is drawn where the last sliver of the object's
+ * weight (its summed opacity) begins, not at the outermost faint pixel.
+ */
+export function visibleBox(data: Uint8ClampedArray, width: number, height: number): Crop | null {
+  const cols = new Float64Array(width);
+  const rows = new Float64Array(height);
+  let total = 0;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const a = data[(y * width + x) * 4 + 3];
+      if (a > VISIBLE) {
+        cols[x] += a;
+        rows[y] += a;
+        total += a;
+      }
+    }
+  }
+  if (total === 0) return null;
+  const span = (weights: Float64Array): [number, number] => {
+    const cut = total * TAIL;
+    let from = 0;
+    for (let sum = 0; from < weights.length - 1; from++) { sum += weights[from]; if (sum >= cut) break; }
+    let to = weights.length - 1;
+    for (let sum = 0; to > from; to--) { sum += weights[to]; if (sum >= cut) break; }
+    return [from, to];
+  };
+  const [x0, x1] = span(cols);
+  const [y0, y1] = span(rows);
+  return { x0: x0 / width, y0: y0 / height, x1: (x1 + 1) / width, y1: (y1 + 1) / height };
+}
+

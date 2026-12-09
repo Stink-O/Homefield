@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { containWidth, initialPlacement, layerLabels, layersToClient, naturalCard, parseStoredLayers, spreadCards } from "./layers";
+import { containWidth, initialPlacement, keepOnCanvas, layerLabels, layersToClient, naturalCard, parseStoredLayers, spreadCards, visibleBox } from "./layers";
 
 const stored = [
   { filePath: "storage/images/u/layers/g/layer-0.png", thumbnailPath: "storage/images/u/layers/g/layer-0.thumb.jpg", width: 100, height: 50, label: "Background" },
@@ -57,6 +57,33 @@ test("sheets shaped differently from the picture start fitted inside it, not cut
   assert.equal(p.w, 0.5625);
   assert.equal(p.y, 0);                 // as tall as the canvas
   assert.equal(p.x, (1 - 0.5625) / 2);  // centred across
+});
+
+test("a sheet only a little off the picture's shape fills the canvas instead of leaving a strip", () => {
+  const picture = { width: 1179, height: 2242 };          // an imported phone screenshot
+  const sheet = { width: 1024, height: 1820 };            // a 9:16 sheet, about 6% off
+  const p = initialPlacement(sheet, picture, sheet);
+  const h = p.w * ((picture.width * sheet.height) / (sheet.width * picture.height));
+  assert.ok(p.w >= 1 - 1e-9 && h >= 1 - 1e-9, `covers: ${p.w} x ${h}`);
+  // A very different shape is still fitted inside whole.
+  const q = initialPlacement({ width: 1024, height: 1024 }, { width: 1600, height: 900 }, { width: 1024, height: 1024 });
+  assert.equal(q.w, 0.5625);
+});
+
+test("a dragged layer cannot be lost off the canvas", () => {
+  const canvas = { width: 1000, height: 1000 };
+  const sheet = { width: 1000, height: 1000 };
+  const crop = { x0: 0.4, y0: 0.4, x1: 0.6, y1: 0.6 }; // an object in the middle of its sheet
+  const kept = (x: number, y: number) => {
+    const p = keepOnCanvas(sheet, { x, y, w: 1 }, crop, canvas);
+    return naturalCard({ ...sheet, place: p }, crop, canvas);
+  };
+  const inside = kept(0.1, -0.1);
+  assert.ok(Math.abs(inside.x + inside.w / 2 - 0.6) < 1e-9, "untouched when the middle is on the canvas");
+  const farRight = kept(2, 0);
+  assert.ok(Math.abs(farRight.x + farRight.w / 2 - 1) < 1e-9, "stopped at the right edge");
+  const farUp = kept(0, -3);
+  assert.ok(Math.abs(farUp.y + farUp.h / 2 - 0) < 1e-9, "stopped at the top edge");
 });
 
 test("the card of a full-size sheet with a small object on it is the object's box", () => {
@@ -132,4 +159,33 @@ test("spread: hidden layers get no card, and a big layer stays a backdrop", () =
   assert.equal(cards[2], undefined);
   assert.equal(cards[0].z, -1);
   assert.equal(cards[1].z, 0);
+});
+
+// ---- Where a layer's visible content is --------------------------------------------------------
+
+function alphaSheet(width: number, height: number, paint: (x: number, y: number) => number): Uint8ClampedArray {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) data[(y * width + x) * 4 + 3] = paint(x, y);
+  return data;
+}
+
+test("the visible box is the object, not stray specks or a faint halo", () => {
+  // An object at 100..200 x 120..180 on a 384x384 sheet, 3x3 faint specks in two corners.
+  const data = alphaSheet(384, 384, (x, y) => {
+    if (x >= 100 && x < 200 && y >= 120 && y < 180) return 255;
+    if (x < 3 && y < 3) return 64;
+    if (x >= 381 && y >= 381) return 64;
+    return 0;
+  });
+  const box = visibleBox(data, 384, 384)!;
+  assert.ok(Math.abs(box.x0 - 100 / 384) < 3 / 384 && Math.abs(box.x1 - 200 / 384) < 3 / 384, `x ${box.x0}..${box.x1}`);
+  assert.ok(Math.abs(box.y0 - 120 / 384) < 3 / 384 && Math.abs(box.y1 - 180 / 384) < 3 / 384, `y ${box.y0}..${box.y1}`);
+});
+
+test("a thin object still gets a box, and an empty sheet has none", () => {
+  const line = alphaSheet(200, 200, (x, y) => (y === 90 && x >= 20 && x < 180 ? 255 : 0));
+  const box = visibleBox(line, 200, 200)!;
+  assert.ok(box.x0 <= 22 / 200 && box.x1 >= 178 / 200 && box.y0 <= 91 / 200 && box.y1 >= 90 / 200);
+  assert.equal(visibleBox(alphaSheet(50, 50, () => 0), 50, 50), null);
+  assert.equal(visibleBox(alphaSheet(50, 50, () => 10), 50, 50), null, "nearly transparent counts as empty");
 });

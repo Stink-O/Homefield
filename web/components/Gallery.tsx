@@ -235,15 +235,17 @@ export default memo(function Gallery({ pending, onPromptSelect, onRestore, onRef
     });
   }, [realPhotos]);
 
-  const handleLightboxDelete = useCallback(async (imageId: string) => {
+  /** Resolves true once the image is gone, false if the server refused or could not be reached. */
+  const handleLightboxDelete = useCallback(async (imageId: string): Promise<boolean> => {
     const res = await fetch(`/api/images/${imageId}`, { method: "DELETE" }).catch(() => null);
     if (!res?.ok) {
       console.error(`[HomeField] Failed to delete image ${imageId}: ${res?.status ?? "network error"}`);
-      return;
+      return false;
     }
     dispatch({ type: "DELETE_IMAGE", payload: imageId });
     deleteFromHistory(imageId).catch(() => {});
     setExpandedImageId(null);
+    return true;
   }, [dispatch]);
 
   // Stable callbacks and derived values passed to ImageCard as props.

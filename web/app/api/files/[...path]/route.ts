@@ -46,6 +46,10 @@ async function canRead(relativePath: string, userId: string): Promise<boolean> {
         // Reference thumbnails shown in the shared lightbox live inside a JSON
         // array on the row rather than in a column of their own.
         sql`${images.referenceImagePaths} LIKE ${`%${escaped}%`} ESCAPE '\\'`,
+        // The layer files of a layer split are listed the same way. A split saved
+        // from the shared gallery points at the sharer's layer directory, and
+        // must stay openable by whoever saved it.
+        sql`${images.layers} LIKE ${`%${escaped}%`} ESCAPE '\\'`,
       ),
     ),
   });

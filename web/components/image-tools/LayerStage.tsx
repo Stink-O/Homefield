@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { FULL_CROP, naturalCard, spreadCards, type Card, type Crop, type Placement } from "@/lib/layers";
 import LayerThumb from "./LayerThumb";
 import type { AlphaMap, CanvasSize, StudioLayer } from "./layerCanvas";
@@ -20,6 +20,7 @@ const TOP_BOTTOM = 76;
 export default function LayerStage({
   layers,
   trims,
+  empty,
   canvas,
   alpha,
   holdObjects,
@@ -31,6 +32,8 @@ export default function LayerStage({
 }: {
   layers: StudioLayer[];
   trims: Record<number, Crop>;
+  /** Layers with nothing on them: there is nothing to draw, outline or pick. */
+  empty: ReadonlySet<number>;
   canvas: CanvasSize;
   alpha: AlphaMap;
   /** Keep the objects (not the background) invisible for now; they fade in when released. */
@@ -68,7 +71,7 @@ export default function LayerStage({
     return () => observer.disconnect();
   }, [canvas.width, canvas.height]);
 
-  const spread = useMemo(() => spreadCards(layers, trims, canvas), [layers, trims, canvas]);
+  const spread = useMemo(() => spreadCards(layers.filter((l) => !empty.has(l.id)), trims, canvas), [layers, trims, canvas, empty]);
   const cardOf = (l: StudioLayer): Card | undefined => (exploded ? spread[l.id] : naturalCard(l, trims[l.id] ?? FULL_CROP, canvas));
 
   /** The topmost visible object under a point (fractions of the canvas). The background is never picked here. */
@@ -88,7 +91,8 @@ export default function LayerStage({
   const endDrag = () => { drag.current = null; setDragging(false); };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (exploded) return;
+    // Only the primary button (or a touch) grabs: a right-click is for the browser's menu.
+    if (exploded || e.button !== 0) return;
     const { u, v } = fractions(e);
     // The background only moves once it has been chosen in the list.
     const target = pick(u, v) ?? (selected === 0 ? layers.find((l) => l.id === 0) : undefined);
@@ -146,7 +150,7 @@ export default function LayerStage({
         onPointerLeave={() => { if (!exploded && !drag.current) setHover(null); }}
       >
         {layers.map((l) => {
-          if (!l.visible) return null;
+          if (!l.visible || empty.has(l.id)) return null;
           const card = cardOf(l);
           if (!card) return null;
           const { crop } = card;
@@ -176,17 +180,15 @@ export default function LayerStage({
                 transition: [motion, "opacity 0.35s ease"].filter(Boolean).join(", "),
               }}
             >
-              <img
-                src={l.url}
-                alt={l.label}
-                draggable={false}
+              <LayerImage
+                layer={l}
+                hidden={broken.has(l.id)}
                 onError={() => {
                   if (broken.has(l.id)) return;
                   setBroken((prev) => new Set(prev).add(l.id));
                   onImageError(l);
                 }}
                 style={{
-                  visibility: broken.has(l.id) ? "hidden" : "visible",
                   position: "absolute",
                   // The page's base styles cap images at their parent's width,
                   // which would undo the trim.
@@ -219,5 +221,30 @@ export default function LayerStage({
         </p>
       )}
     </div>
+  );
+}
+
+/**
+ * A layer's picture. The small preview (already fetched for the list) shows at
+ * once; the full-size file replaces it as soon as it has loaded, so layers do not
+ * pop in half-decoded on a slow connection.
+ */
+function LayerImage({ layer, hidden, onError, style }: { layer: StudioLayer; hidden: boolean; onError: () => void; style: CSSProperties }) {
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const img = new Image();
+    img.onload = () => { if (live) setFull(true); };
+    img.src = layer.url;
+    return () => { live = false; };
+  }, [layer.url]);
+  return (
+    <img
+      src={full ? layer.url : layer.thumbnailUrl}
+      alt={layer.label}
+      draggable={false}
+      onError={onError}
+      style={{ ...style, visibility: hidden ? "hidden" : "visible" }}
+    />
   );
 }

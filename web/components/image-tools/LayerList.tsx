@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { ArrowDown, ArrowUp, Download, Eye, EyeOff } from "lucide-react";
 import { FULL_CROP, type Crop } from "@/lib/layers";
 import LayerThumb from "./LayerThumb";
@@ -16,6 +17,7 @@ const phoneIcon = "flex h-10 w-10 items-center justify-center rounded-lg text-te
 export default function LayerList({
   layers,
   trims,
+  empty,
   selected,
   busy,
   onSelect,
@@ -26,6 +28,8 @@ export default function LayerList({
   layers: StudioLayer[];
   /** Where each layer's visible content lies, as fractions of its sheet. */
   trims: Record<number, Crop>;
+  /** Layers with nothing on them. */
+  empty: ReadonlySet<number>;
   selected: number | null;
   busy: string | null;
   onSelect: (id: number) => void;
@@ -35,19 +39,27 @@ export default function LayerList({
 }) {
   const chosen = layers.find((l) => l.id === selected);
   const chosenPosition = chosen ? layers.indexOf(chosen) : -1;
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // Picking an object on the canvas brings its row (or its thumbnail, on a phone) into view.
+  useEffect(() => {
+    if (selected === null) return;
+    listRef.current?.querySelector<HTMLElement>(`[data-layer="${selected}"]`)?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [selected]);
 
   return (
     <div className="flex flex-col wide:flex-1">
-      <ul aria-label="Layers, top first" className="flex shrink-0 gap-2 overflow-x-auto px-3 py-3 wide:flex-col wide:gap-1.5 wide:overflow-x-hidden">
+      <ul ref={listRef} aria-label="Layers, top first" className="flex shrink-0 gap-2 overflow-x-auto px-3 py-3 wide:flex-col wide:gap-1.5 wide:overflow-x-hidden">
         {[...layers].reverse().map((l) => {
           const position = layers.indexOf(l);
           const on = selected === l.id;
           return (
             <li
               key={l.id}
+              data-layer={l.id}
               className={`group flex w-[84px] shrink-0 flex-col items-center gap-1.5 rounded-xl border p-2 transition-colors wide:w-auto wide:flex-row wide:gap-1 ${
                 on ? "border-accent/50 bg-accent/10 shadow-[0_0_0_1px_rgba(163,230,53,0.15)]" : "border-white/[0.07] bg-white/[0.03] hover:bg-white/[0.06]"
-              } ${l.visible ? "" : "opacity-50"}`}
+              } ${l.visible && !empty.has(l.id) ? "" : "opacity-50"}`}
             >
               {/* The row's main target: the whole card on a phone, the name and thumbnail on a wide screen. */}
               <button
@@ -55,11 +67,11 @@ export default function LayerList({
                 onClick={() => onSelect(l.id)}
                 aria-pressed={on}
                 aria-label={`${l.label}${l.visible ? "" : " (hidden)"}`}
-                className="-m-2 flex min-w-0 flex-col items-center gap-1.5 rounded-xl p-2 text-center wide:m-0 wide:flex-1 wide:flex-row wide:gap-3 wide:p-0 wide:text-left"
+                className="-m-2 flex min-w-0 flex-col items-center gap-1.5 self-stretch overflow-hidden rounded-xl p-2 text-center wide:m-0 wide:flex-1 wide:flex-row wide:gap-3 wide:self-auto wide:p-0 wide:text-left"
               >
                 <LayerThumb layer={l} crop={trims[l.id] ?? FULL_CROP} className="h-14 w-14 rounded-lg wide:h-11 wide:w-11" />
-                <span className="min-w-0 wide:flex-1">
-                  <span className="block max-w-full truncate text-xs font-medium text-text-primary wide:text-sm">{l.label}</span>
+                <span className="w-full min-w-0 wide:flex-1">
+                  <span className="block w-full truncate text-xs font-medium text-text-primary wide:text-sm">{l.label}</span>
                   <span className="hidden text-[11px] text-text-secondary/75 wide:block">{l.width} × {l.height}</span>
                 </span>
               </button>

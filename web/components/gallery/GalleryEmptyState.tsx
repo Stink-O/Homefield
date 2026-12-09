@@ -3,17 +3,10 @@
 export default function GalleryEmptyState({ loading }: { loading: boolean }) {
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <svg
-          className="animate-spin text-text-secondary/55"
-          width="24"
-          height="24"
-          viewBox="0 0 24 24"
-          fill="none"
-        >
-          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeOpacity="0.25" />
-          <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-        </svg>
+      <div role="status" aria-label="Loading your images" className="grid grid-cols-1 gap-[6px] sm:grid-cols-2 lg:grid-cols-3">
+        {Array.from({ length: 6 }, (_, i) => (
+          <div key={i} className="shimmer aspect-[4/3]" />
+        ))}
       </div>
     );
   }

@@ -14,6 +14,7 @@
 }
 
 :root {
+  color-scheme: dark;
   --bg: #0a0a0a;
   --surface: #111111;
   --surface-elevated: #1a1a1a;
@@ -35,6 +36,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg: #f5f5f0;
   --surface: #ffffff;
   --surface-elevated: #fafaf8;
@@ -53,6 +55,13 @@
   --chrome-surface: rgba(0, 0, 0, 0.03);
   --chrome-surface-hover: rgba(0, 0, 0, 0.06);
   --chrome-handle: rgba(0, 0, 0, 0.18);
+}
+
+/* Lime text on a light surface is about 1.5:1. Selected labels, icons and
+   links that use the accent as a text colour get a deeper green in the light
+   theme; fills and borders keep the brand lime. */
+[data-theme="light"] .text-accent {
+  color: #4d7c0f;
 }
 
 @theme inline {

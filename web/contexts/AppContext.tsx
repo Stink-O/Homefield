@@ -11,6 +11,7 @@ import {
   type ReactNode,
   type Dispatch,
 } from "react";
+import { MotionConfig } from "framer-motion";
 import { useSession } from "next-auth/react";
 import { GeneratedImageMeta, ModelId, AspectRatio, Quality, Workspace } from "@/lib/types";
 import { getLastWorkspaceId, saveLastWorkspaceId } from "@/lib/storage";
@@ -296,7 +297,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   return (
     <AppContext.Provider value={{ state, dispatch, loadMoreHistory }}>
-      {children}
+      {/* Honour the system "reduce motion" setting for every animated component. */}
+      <MotionConfig reducedMotion="user">{children}</MotionConfig>
     </AppContext.Provider>
   );
 }

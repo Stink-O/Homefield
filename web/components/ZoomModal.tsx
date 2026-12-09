@@ -4,6 +4,7 @@ import { useState, useRef, useLayoutEffect, useEffect, useCallback } from "react
 import { createPortal } from "react-dom";
 import { motion, animate } from "framer-motion";
 import { X } from "lucide-react";
+import { useModalBehavior } from "@/lib/hooks/useModalBehavior";
 
 interface ZoomModalProps {
   src: string;
@@ -18,6 +19,10 @@ interface ZoomModalProps {
   /** Draw a checkerboard behind the picture so see-through areas read as such. */
   transparent?: boolean;
 }
+
+// Open zoom views, oldest first. Escape and the arrow keys belong to the top
+// one only, so a reference preview opened over the lightbox closes alone.
+const openZooms: symbol[] = [];
 
 // Easing for zoom: smooth ease-out quart — feels like maps/Figma
 const ZOOM_EASE: [number, number, number, number] = [0.25, 1, 0.5, 1];
@@ -34,9 +39,14 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
   const sidebarRef = useRef<HTMLDivElement>(null);
   const [imgSrc, setImgSrc] = useState(src);
   const [imgFailed, setImgFailed] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
+  const [showSpinner, setShowSpinner] = useState(false);
   const imgRetries = useRef(0);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  // Focus moves into the dialog on open and back to what opened it on close.
+  // Escape is handled below (it also has to cooperate with arrows and zoom).
+  const dialogRef = useModalBehavior();
   const imgRef = useRef<HTMLImageElement>(null);
   const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
 
@@ -88,8 +98,17 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
     applyTransform(1, 0, 0);
     setImgSrc(src);
     setImgFailed(false);
+    setImgLoaded(false);
+    setShowSpinner(false);
     imgRetries.current = 0;
   }, [src, applyTransform]);
+
+  // A spinner only if the picture is genuinely slow, so cached images never flash one.
+  useEffect(() => {
+    if (imgLoaded || imgFailed) return;
+    const id = window.setTimeout(() => setShowSpinner(true), 250);
+    return () => window.clearTimeout(id);
+  }, [imgLoaded, imgFailed, imgSrc]);
 
   // Lock page scroll — pad by scrollbar width to prevent layout shift on open/close
   useLayoutEffect(() => {
@@ -190,7 +209,10 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
 
   // Keyboard: Escape closes, arrows navigate
   useEffect(() => {
+    const id = Symbol("zoom");
+    openZooms.push(id);
     const handler = (e: KeyboardEvent) => {
+      if (openZooms[openZooms.length - 1] !== id) return;
       if (e.key === "Escape") {
         e.stopImmediatePropagation();
         onClose();
@@ -205,7 +227,11 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
       }
     };
     window.addEventListener("keydown", handler, { capture: true });
-    return () => window.removeEventListener("keydown", handler, { capture: true });
+    return () => {
+      window.removeEventListener("keydown", handler, { capture: true });
+      const at = openZooms.indexOf(id);
+      if (at !== -1) openZooms.splice(at, 1);
+    };
   }, [onClose, onPrev, onNext]);
 
   // Track mobile breakpoint
@@ -261,13 +287,24 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
 
   if (typeof document === "undefined") return null;
 
+  // On a phone the info sheet covers the bottom of the screen, so the arrows
+  // centre on the picture area above it rather than on the whole screen.
+  const arrowStyle = sidebar && isMobileView ? { top: `calc(50% - ${sidebarHeight / 2}px)` } : undefined;
+
   return createPortal(
     <motion.div
-      ref={containerRef}
+      ref={(node: HTMLDivElement | null) => {
+        containerRef.current = node;
+        dialogRef.current = node;
+      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={typeof alt === "string" && alt ? `Image: ${alt}` : "Image viewer"}
+      tabIndex={-1}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className={`fixed inset-0 bg-black/92 overflow-hidden ${sidebar ? "sm:flex sm:flex-row" : "flex items-center justify-center"}`}
+      className={`fixed inset-0 bg-black/95 overflow-hidden outline-none ${sidebar ? "sm:flex sm:flex-row" : "flex items-center justify-center"}`}
       style={{ zIndex, cursor: !isZoomed ? undefined : isDragging ? "grabbing" : undefined }}
       onClick={(e) => { if (!isDragging) { e.stopPropagation(); onClose(); } }}
     >
@@ -293,6 +330,7 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
             onMouseDown={isZoomed ? handleMouseDown : undefined}
             onDoubleClick={(e) => { e.stopPropagation(); reset(true); }}
             onClick={(e) => e.stopPropagation()}
+            onLoad={() => setImgLoaded(true)}
             onError={handleImgError}
             style={{
               transformOrigin: "center center",
@@ -306,19 +344,28 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
             }}
           />
         )}
+        {showSpinner && !imgLoaded && !imgFailed && (
+          <svg className="absolute animate-spin text-white/50 pointer-events-none" width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="2" strokeOpacity="0.25" />
+            <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+        )}
         <button
           onClick={(e) => { e.stopPropagation(); onClose(); }}
-          className="absolute top-2 right-2 sm:top-4 sm:right-4 z-10 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
+          className="absolute top-2 right-2 sm:top-4 sm:right-4 z-10 flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-white/10 text-white/80 hover:bg-white/20 hover:text-white transition-colors"
           title="Close"
+          aria-label="Close"
         >
-          <X size={14} />
+          <X size={16} />
         </button>
 
         {onPrev && (
           <button
             onClick={(e) => { e.stopPropagation(); onPrev(); }}
-            className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-md bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
+            className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-white/10 text-white/80 hover:bg-white/20 hover:text-white transition-colors"
             title="Previous image"
+            aria-label="Previous image"
+            style={arrowStyle}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6" />
@@ -329,8 +376,10 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
         {onNext && (
           <button
             onClick={(e) => { e.stopPropagation(); onNext(); }}
-            className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-md bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
+            className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 flex h-10 w-10 items-center justify-center rounded-md bg-white/10 text-white/80 hover:bg-white/20 hover:text-white transition-colors"
             title="Next image"
+            aria-label="Next image"
+            style={arrowStyle}
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="9 18 15 12 9 6" />
@@ -340,18 +389,18 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
 
         {(caption || isZoomed) && (
           <div className="absolute sm:bottom-6 left-1/2 -translate-x-1/2 glass rounded-xl px-4 py-2 flex items-center gap-3" style={{ bottom: isMobileView ? `${sidebarHeight + 24}px` : undefined }}>
-            {caption && <span className="text-xs text-text-secondary/60">{caption}</span>}
+            {caption && <span className="text-xs text-text-secondary/90">{caption}</span>}
             {isZoomed && (
               <>
                 {caption && <div className="w-px h-3 bg-[var(--chrome-border)]" />}
                 {/* Initial render reads the animation ref once; subsequent updates are imperative via zoomPctRef during animation frames. */}
                 {/* eslint-disable-next-line react-hooks/refs */}
-                <span ref={zoomPctRef} className="text-xs text-text-secondary/40">{Math.round(animState.current.zoom * 100)}%</span>
+                <span ref={zoomPctRef} className="text-xs tabular-nums text-text-secondary/90">{Math.round(animState.current.zoom * 100)}%</span>
                 <button
                   onClick={(e) => { e.stopPropagation(); reset(true); }}
-                  className="text-xs text-text-secondary/40 hover:text-text-secondary transition-colors"
+                  className="text-xs text-text-secondary/90 hover:text-text-primary transition-colors"
                 >
-                  reset
+                  Reset
                 </button>
               </>
             )}

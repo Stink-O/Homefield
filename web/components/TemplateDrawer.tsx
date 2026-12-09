@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronRight, Heart, User, Plus, ArrowLeft } from "lucide-react";
+import { X, ChevronDown, Heart, User, Plus, ArrowLeft } from "lucide-react";
 import { type UserTemplate } from "@/lib/storage";
 import {
   type TemplatePrompt,
   type TemplatesResponse,
   type CategoryKey,
+  CATEGORIES,
   SUBCATEGORY_LABELS,
   HAS_SUBCATEGORIES,
   loadFavoritesFromStorage,
@@ -16,6 +17,7 @@ import {
 import { ShimmerCard, PromptCard, MineCard } from "./template-drawer/cards";
 import { useForYou } from "./template-drawer/useForYou";
 import CreateTemplateForm from "./template-drawer/CreateTemplateForm";
+import { useModalBehavior } from "@/lib/hooks/useModalBehavior";
 import CategorySidebar from "./template-drawer/CategorySidebar";
 import DrawerToolbar from "./template-drawer/DrawerToolbar";
 import ForYouGrid from "./template-drawer/ForYouGrid";
@@ -47,6 +49,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
   const [showCreateForm, setShowCreateForm]   = useState(false);
   const [deletingId, setDeletingId]           = useState<string | null>(null);
 
+  const dialogRef      = useModalBehavior({ active: open, onClose });
   const scrollRef      = useRef<HTMLDivElement>(null);
   const savedScrollPos = useRef(0);
   const loadMoreRef    = useRef<HTMLElement>(null);
@@ -297,37 +300,48 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
           {/* Panel */}
           <motion.div
             key="panel"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Prompt templates"
+            tabIndex={-1}
             initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }}
             transition={{ type: "tween", duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-            className="fixed inset-x-0 bottom-0 z-[201] flex flex-col rounded-t-2xl border-t border-[var(--chrome-border)]"
+            className="fixed inset-x-0 bottom-0 z-[201] flex flex-col rounded-t-2xl border-t border-[var(--chrome-border)] outline-none"
             style={{ height: "90%", background: "var(--surface)", boxShadow: "0 -20px 60px rgba(0,0,0,0.6)" }}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header bar */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--chrome-border)] shrink-0">
               <div className="flex items-center gap-3">
+                {/* Phones: the category list is behind this button, so it names the
+                    current category instead of being a bare arrow. */}
                 <button
-                  className="sm:hidden flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)] transition-colors text-text-secondary hover:text-text-primary"
+                  className="sm:hidden flex min-h-10 items-center gap-2 rounded-lg bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)] px-3 transition-colors text-text-secondary hover:text-text-primary"
                   onClick={() => setSidebarOpen((v) => !v)}
-                  aria-label="Toggle categories"
+                  aria-label="Choose category"
+                  aria-expanded={sidebarOpen}
                 >
-                  <ChevronRight size={16} className={`transition-transform duration-200 ${sidebarOpen ? "rotate-90" : ""}`} />
+                  <span className="max-w-[9.5rem] truncate text-sm font-medium text-text-primary">
+                    {CATEGORIES.find((c) => c.value === category)?.label ?? "Categories"}
+                  </span>
+                  <ChevronDown size={14} className={`shrink-0 transition-transform duration-200 ${sidebarOpen ? "rotate-180" : ""}`} />
                 </button>
-                <h2 className="text-base font-semibold text-text-primary">
+                <h2 className={`text-base font-semibold text-text-primary ${showCreateForm ? "" : "max-sm:sr-only"}`}>
                   {showCreateForm ? "New Template" : "Prompt Templates"}
                 </h2>
                 {!showCreateForm && !isMineView && !isForYouView && displayedTotal > 0 && (
-                  <span className="text-xs text-text-secondary/60 font-medium">{displayedTotal.toLocaleString()} prompts</span>
+                  <span className="max-sm:hidden text-xs text-text-secondary/80 font-medium">{displayedTotal.toLocaleString()} prompts</span>
                 )}
                 {!showCreateForm && isMineView && userTemplates.length > 0 && (
-                  <span className="text-xs text-text-secondary/60 font-medium">{userTemplates.length} template{userTemplates.length !== 1 ? "s" : ""}</span>
+                  <span className="max-sm:hidden text-xs text-text-secondary/80 font-medium">{userTemplates.length} template{userTemplates.length !== 1 ? "s" : ""}</span>
                 )}
               </div>
               <div className="flex items-center gap-2">
                 {showCreateForm && (
                   <button
                     onClick={closeCreateForm}
-                    className="flex items-center gap-1.5 rounded-lg bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)] px-3 py-1.5 text-sm text-text-secondary hover:text-text-primary transition-colors"
+                    className="flex items-center gap-1.5 rounded-lg bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)] px-3 py-1.5 text-sm text-text-secondary hover:text-text-primary transition-colors max-sm:min-h-10"
                   >
                     <ArrowLeft size={14} />
                     Back
@@ -335,8 +349,8 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                 )}
                 <button
                   onClick={onClose}
-                  className="flex items-center justify-center w-8 h-8 rounded-lg bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)] transition-colors text-text-secondary hover:text-text-primary"
-                  aria-label="Close"
+                  className="flex items-center justify-center w-8 h-8 max-sm:w-10 max-sm:h-10 rounded-lg bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)] transition-colors text-text-secondary hover:text-text-primary"
+                  aria-label="Close templates"
                 >
                   <X size={16} />
                 </button>
@@ -399,14 +413,14 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                       ) : isMineView ? (
                         filteredMineTemplates.length === 0 ? (
                           <div className="flex flex-col items-center justify-center h-full text-center py-20">
-                            <User size={32} className="text-text-secondary/20 mb-3" />
+                            <User size={32} className="text-text-secondary/45 mb-3" />
                             {userTemplates.length === 0 ? (
                               <>
                                 <p className="text-text-secondary text-sm">No templates yet</p>
-                                <p className="text-text-secondary/40 text-xs mt-1 mb-4">Create your first template to save it here</p>
+                                <p className="text-text-secondary/75 text-xs mt-1 mb-4">Create your first template to save it here</p>
                                 <button
                                   onClick={openCreateForm}
-                                  className="flex items-center gap-1.5 rounded-lg bg-[#a3e635] hover:bg-[#bef264] px-4 py-2 text-sm font-semibold text-black transition-colors"
+                                  className="flex items-center gap-1.5 rounded-lg bg-accent hover:bg-accent-hover px-4 py-2 text-sm font-semibold text-black transition-colors"
                                 >
                                   <Plus size={14} /> New Template
                                 </button>
@@ -414,7 +428,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                             ) : (
                               <>
                                 <p className="text-text-secondary text-sm">No templates match your search</p>
-                                <button onClick={() => setSearch("")} className="mt-2 text-xs text-text-secondary/50 hover:text-text-secondary underline underline-offset-2 transition-colors">
+                                <button onClick={() => setSearch("")} className="mt-2 inline-flex min-h-10 items-center px-3 text-xs text-text-secondary/75 hover:text-text-secondary underline underline-offset-2 transition-colors">
                                   Clear search
                                 </button>
                               </>
@@ -443,9 +457,9 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                         <div className="flex flex-col items-center justify-center h-full text-center py-20">
                           {isFavoritesView ? (
                             <>
-                              <Heart size={32} className="text-text-secondary/20 mb-3" />
+                              <Heart size={32} className="text-text-secondary/45 mb-3" />
                               <p className="text-text-secondary text-sm">No favourites yet</p>
-                              <p className="text-text-secondary/40 text-xs mt-1">Click the heart on any prompt to save it here</p>
+                              <p className="text-text-secondary/75 text-xs mt-1">Click the heart on any prompt to save it here</p>
                             </>
                           ) : (
                             <>
@@ -453,7 +467,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                               {(search || category !== "all" || subcategory !== "all") && (
                                 <button
                                   onClick={() => { setSearch(""); setDebouncedSearch(""); setCategory("all"); setSubcategory("all"); restartList(); }}
-                                  className="mt-3 text-xs text-text-secondary/50 hover:text-text-secondary underline underline-offset-2 transition-colors"
+                                  className="mt-3 inline-flex min-h-10 items-center px-3 text-xs text-text-secondary/75 hover:text-text-secondary underline underline-offset-2 transition-colors"
                                 >
                                   Clear filters
                                 </button>
@@ -475,13 +489,13 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                             ))}
                           </div>
                           <div className="mt-6 flex flex-col items-center gap-3">
-                            <p className="text-xs text-text-secondary/50">
+                            <p className="text-xs text-text-secondary/75">
                               Showing {displayedPrompts.length.toLocaleString()} of {displayedTotal.toLocaleString()} prompts
                             </p>
                             {displayedHasMore && (
                               page > 0 ? (
                                 <div ref={loadMoreRef as React.Ref<HTMLDivElement>} className="flex items-center justify-center py-2">
-                                  <svg className="animate-spin h-5 w-5 text-text-secondary/50" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                  <svg className="animate-spin h-5 w-5 text-text-secondary/75" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
                                   </svg>

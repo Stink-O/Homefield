@@ -14,12 +14,13 @@
 }
 
 :root {
+  color-scheme: dark;
   --bg: #0a0a0a;
   --surface: #111111;
   --surface-elevated: #1a1a1a;
   --border: rgba(255, 255, 255, 0.06);
   --text-primary: #f5f5f5;
-  --text-secondary: #71717a;
+  --text-secondary: #a1a1aa;
   --accent: #a3e635;
   --accent-hover: #bef264;
   --accent-dim: rgba(163, 230, 53, 0.08);
@@ -35,12 +36,13 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg: #f5f5f0;
   --surface: #ffffff;
   --surface-elevated: #fafaf8;
   --border: rgba(0, 0, 0, 0.08);
   --text-primary: #111111;
-  --text-secondary: #555555;
+  --text-secondary: #3f3f46;
   --accent: #a3e635;
   --accent-hover: #bef264;
   --accent-dim: rgba(163, 230, 53, 0.15);
@@ -53,6 +55,16 @@
   --chrome-surface: rgba(0, 0, 0, 0.03);
   --chrome-surface-hover: rgba(0, 0, 0, 0.06);
   --chrome-handle: rgba(0, 0, 0, 0.18);
+}
+
+/* Lime text on a light surface is about 1.5:1. Selected labels, icons and
+   links that use the accent as a text colour get a deeper green in the light
+   theme; fills and borders keep the brand lime. In the utilities layer, at
+   the same specificity, so hover:text-* and other utilities still win. */
+@layer utilities {
+  :where([data-theme="light"]) .text-accent {
+    color: #4d7c0f;
+  }
 }
 
 @theme inline {
@@ -81,6 +93,29 @@
   --radius-2xl: 0.5rem;   /* 8px */
   --radius-3xl: 0.625rem; /* 10px */
   --radius-4xl: 0.75rem;  /* 12px */
+}
+
+/* ── Keyboard focus ──
+   One visible ring for every interactive control. It lives in the base layer
+   so a component can still adjust or opt out with an outline-* utility.
+   Text fields keep their own border-based focus style. */
+@layer base {
+  :where(button, a, summary, select, [role="button"], [role="menuitem"], [role="switch"], [role="tab"], [role="radio"], [tabindex]:not([tabindex="-1"])):focus-visible,
+  input[type="checkbox"]:focus-visible,
+  input[type="radio"]:focus-visible,
+  input[type="range"]:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Minimum comfortable touch target on phones. Add alongside the control's own
+   sizing; it only raises the floor and never shrinks anything. */
+@media (max-width: 639px) {
+  .tap-target {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+  }
 }
 
 /* ── Noise Texture Overlay ── */
@@ -332,4 +367,20 @@ body {
 
 .hf-textarea::placeholder {
   color: var(--text-secondary);
+}
+
+/* ── Reduced motion ──
+   Decorative loops stop. Spinners stay because they are the only sign that
+   work is in progress. Framer Motion is switched over by MotionConfig.
+   Kept at the end of the file so it follows the .shimmer rule it overrides. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .shimmer,
+  .animate-pulse,
+  .animate-bounce,
+  .animate-ping {
+    animation: none;
+  }
 }

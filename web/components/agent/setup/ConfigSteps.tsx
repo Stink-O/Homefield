@@ -181,7 +181,7 @@ export function StepLimits({ draft, onChange }: StepProps) {
           options={QUALITIES.map((q) => ({ id: q.id, label: q.label }))}
         />
         <div>
-          <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/50">Images per day</p>
+          <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/75">Images per day</p>
           <div className="mt-2 flex items-center gap-2">
             {DAILY_PRESETS.map((n) => (
               <button
@@ -206,7 +206,7 @@ export function StepLimits({ draft, onChange }: StepProps) {
               className="w-24 rounded-xl border border-[var(--border)] bg-white/[0.03] px-3 py-2 text-sm text-text-primary outline-none focus:border-accent/50"
             />
           </div>
-          <p className="mt-2 text-xs text-text-secondary/50">Counted per UTC day and reset at midnight UTC.</p>
+          <p className="mt-2 text-xs text-text-secondary/75">Counted per UTC day and reset at midnight UTC.</p>
         </div>
       </div>
     </>

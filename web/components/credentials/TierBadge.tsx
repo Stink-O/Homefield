@@ -45,7 +45,7 @@ export default function TierBadge({ access, hasOwnKey, compact = false, onClick,
       type="button"
       onClick={onClick}
       title={`${title} Click to change.`}
-      className={`${base} transition-opacity hover:opacity-80 ${active ? "ring-1 ring-inset ring-current" : ""}`}
+      className={`${base} transition-opacity hover:opacity-80 max-sm:min-h-10 max-sm:px-3 ${active ? "ring-1 ring-inset ring-current" : ""}`}
     >
       {body}
     </button>

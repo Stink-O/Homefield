@@ -27,6 +27,8 @@ export default function Tooltip({ content, children }: TooltipProps) {
       className="relative inline-flex"
       onMouseEnter={show}
       onMouseLeave={() => setVisible(false)}
+      onFocus={show}
+      onBlur={() => setVisible(false)}
     >
       {children}
       {visible && typeof document !== "undefined" && createPortal(

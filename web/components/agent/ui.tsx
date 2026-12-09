@@ -27,16 +27,16 @@ export function TextField({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-medium uppercase tracking-wider text-text-secondary/50">{label}</span>
+      <span className="text-xs font-medium uppercase tracking-wider text-text-secondary/75">{label}</span>
       <input
         type="text"
         value={value}
         maxLength={maxLength}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-2 w-full rounded-xl border border-[var(--border)] bg-white/[0.03] px-3 py-2.5 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary/40 focus:border-accent/50"
+        className="mt-2 w-full rounded-xl border border-[var(--border)] bg-white/[0.03] px-3 py-2.5 text-sm text-text-primary outline-none transition-colors placeholder:text-text-secondary/75 focus:border-accent/50"
       />
-      {hint && <span className="mt-2 block text-xs text-text-secondary/50">{hint}</span>}
+      {hint && <span className="mt-2 block text-xs text-text-secondary/75">{hint}</span>}
     </label>
   );
 }
@@ -55,7 +55,7 @@ export function OptionCard({
     <div
       className={`rounded-xl border p-3 transition-colors ${selected ? AGENT_SELECTED : AGENT_UNSELECTED}`}
     >
-      <button type="button" onClick={onClick} className="flex w-full items-start gap-3 text-left">
+      <button type="button" role="radio" aria-checked={selected} onClick={onClick} className="flex w-full items-start gap-3 text-left">
         <span
           className={`mt-0.5 flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full border ${
             selected ? "border-accent bg-accent" : "border-[var(--chrome-border-strong)]"
@@ -65,7 +65,7 @@ export function OptionCard({
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-medium text-text-primary">{title}</span>
-          <span className="mt-0.5 block text-xs text-text-secondary/70 leading-relaxed">{description}</span>
+          <span className="mt-0.5 block text-xs text-text-secondary/88 leading-relaxed">{description}</span>
         </span>
       </button>
       {selected && children && <div className="mt-3 pl-7">{children}</div>}
@@ -86,6 +86,8 @@ export function CheckOption({
   return (
     <button
       type="button"
+      role="checkbox"
+      aria-checked={checked}
       onClick={() => onChange(!checked)}
       className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition-colors ${
         checked ? AGENT_SELECTED : AGENT_UNSELECTED
@@ -100,7 +102,7 @@ export function CheckOption({
       </span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium text-text-primary">{title}</span>
-        <span className="mt-0.5 block text-xs text-text-secondary/70 leading-relaxed">{description}</span>
+        <span className="mt-0.5 block text-xs text-text-secondary/88 leading-relaxed">{description}</span>
         {warning && (
           <span className="mt-1.5 flex items-start gap-1.5 text-xs text-amber-500 leading-relaxed">
             <AlertTriangle size={12} className="mt-0.5 flex-shrink-0" />
@@ -123,14 +125,15 @@ export function SegmentedRow<T extends string>({
 }) {
   return (
     <div>
-      <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/50">{label}</p>
+      <p className="text-xs font-medium uppercase tracking-wider text-text-secondary/75">{label}</p>
       <div className="mt-2 flex flex-wrap gap-2">
         {options.map((opt) => (
           <button
             key={opt.id}
             type="button"
+            aria-pressed={value === opt.id}
             onClick={() => onChange(opt.id)}
-            className={`rounded-xl border px-3 py-2 text-sm transition-colors ${
+            className={`rounded-xl border px-3 py-2 text-sm transition-colors max-sm:min-h-10 ${
               value === opt.id ? AGENT_SELECTED : AGENT_UNSELECTED
             }`}
           >
@@ -152,7 +155,7 @@ export function CopyBlock({ value, label }: { value: string; label?: string }) {
   };
   return (
     <div>
-      {label && <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-secondary/50">{label}</p>}
+      {label && <p className="mb-2 text-xs font-medium uppercase tracking-wider text-text-secondary/75">{label}</p>}
       <div className="flex items-start gap-2 rounded-xl border border-[var(--border)] bg-white/[0.03] p-3">
         <code className="min-w-0 flex-1 whitespace-pre-wrap break-all font-mono text-xs leading-relaxed text-text-primary">
           {value}
@@ -160,7 +163,7 @@ export function CopyBlock({ value, label }: { value: string; label?: string }) {
         <button
           type="button"
           onClick={handleCopy}
-          className={`flex flex-shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[11px] transition-colors ${
+          className={`flex flex-shrink-0 items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] transition-colors max-sm:min-h-10 ${
             copied ? `bg-accent/15 ${AGENT_TEXT}` : "bg-[var(--border)] text-text-secondary hover:text-text-primary"
           }`}
         >

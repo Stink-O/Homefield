@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useApp } from "@/contexts/AppContext";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import { MODEL_ASPECT_RATIOS, type AspectRatio } from "@/lib/types";
 
 // Fixed 14×10 bounding box so extreme ratios (8:1, 21:9) don't collapse to
@@ -39,14 +40,7 @@ export default function AspectRatioSelector() {
     }
   }, [state.selectedModel]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node))
-        setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  useDismissable(ref, open, () => setOpen(false));
 
   const [autoRatio, ...rest] = supportedRatios;
 
@@ -59,7 +53,8 @@ export default function AspectRatioSelector() {
           dispatch({ type: "SET_ASPECT_RATIO", payload: ratio });
           setOpen(false);
         }}
-        className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors ${
+        aria-pressed={selected}
+        className={`flex w-full items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-colors max-sm:min-h-10 ${
           selected
             ? "bg-accent/15 text-accent border border-accent/25"
             : "bg-white/[0.05] text-text-secondary border border-transparent hover:bg-white/[0.08] hover:text-text-primary"
@@ -78,7 +73,10 @@ export default function AspectRatioSelector() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary hover:bg-white/[0.06]"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={`Aspect ratio: ${state.aspectRatio}`}
+        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary hover:bg-white/[0.06] max-sm:min-h-10"
       >
         <RatioIcon ratio={state.aspectRatio} />
         <span>{state.aspectRatio}</span>
@@ -93,7 +91,7 @@ export default function AspectRatioSelector() {
             transition={{ duration: 0.15 }}
             className="absolute bottom-full left-0 z-[60] mb-2 w-56 glass-heavy rounded-xl p-2.5"
           >
-            <div className="px-1 pb-2 text-[10px] font-medium uppercase tracking-wider text-text-secondary/50">
+            <div className="px-1 pb-2 text-[10px] font-medium uppercase tracking-wider text-text-secondary/75">
               Aspect Ratio
             </div>
             {/* Auto spans the full width; remaining ratios fill a 3-col grid */}

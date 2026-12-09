@@ -20,7 +20,7 @@ export default function GalleryOriginFilter() {
 
   return (
     <div className="mt-3">
-      <p className="mb-2 text-xs text-text-secondary/50">Show in the gallery</p>
+      <p className="mb-2 text-xs text-text-secondary/75">Show in the gallery</p>
       <div className="flex gap-2 rounded-xl border border-[var(--border)] bg-white/[0.03] p-2">
         {OPTIONS.map(({ id, label, Icon }) => {
           const active = state.originFilter === id;
@@ -31,7 +31,8 @@ export default function GalleryOriginFilter() {
             <button
               key={id}
               onClick={() => dispatch({ type: "SET_ORIGIN_FILTER", payload: id })}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-colors ${
+              aria-pressed={active}
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-medium transition-colors max-sm:min-h-10 ${
                 active ? activeClass : "bg-[var(--border)] text-text-secondary hover:text-text-primary border border-transparent"
               }`}
             >

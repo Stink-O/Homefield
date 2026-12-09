@@ -16,12 +16,13 @@ export default function SetupGuide() {
     <div className="mt-5 border-t border-[var(--border)] pt-4">
       <button
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between text-left"
+        aria-expanded={open}
+        className="flex w-full items-center justify-between text-left max-sm:min-h-10"
       >
         <span className="text-sm text-text-primary">Don&apos;t have a key? Get $300 free credit</span>
         <ChevronDown
           size={15}
-          className="text-text-secondary/40 transition-transform duration-200"
+          className="text-text-secondary/75 transition-transform duration-200"
           style={{ transform: open ? "rotate(180deg)" : "rotate(0deg)" }}
         />
       </button>
@@ -34,7 +35,7 @@ export default function SetupGuide() {
             transition={{ duration: 0.2 }}
             className="overflow-hidden"
           >
-            <ol className="mt-3 space-y-2 text-xs text-text-secondary/70 leading-relaxed list-decimal pl-4">
+            <ol className="mt-3 space-y-2 text-xs text-text-secondary/88 leading-relaxed list-decimal pl-4">
               <li>Start a free Google Cloud trial to get $300 in credit.</li>
               <li>Create a project and enable the Vertex AI API.</li>
               <li>Create a service account, then add a JSON key.</li>
@@ -48,7 +49,7 @@ export default function SetupGuide() {
             >
               Open Google Cloud free trial <ExternalLink size={12} />
             </a>
-            <p className="mt-2 text-[11px] text-text-secondary/40">
+            <p className="mt-2 text-[11px] text-text-secondary/75">
               A full step-by-step walkthrough is coming soon.
             </p>
           </motion.div>

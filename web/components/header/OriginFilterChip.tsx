@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Bot, Check, ChevronDown, User } from "lucide-react";
 import { useApp, type OriginFilter } from "@/contexts/AppContext";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import { AGENT_TEXT, agentLabelOf } from "../agent/agentTheme";
 
 const OPTIONS: { id: OriginFilter; label: string; hint: string }[] = [
@@ -26,14 +27,7 @@ export default function OriginFilterChip() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    const onClick = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
-  }, [open]);
+  useDismissable(ref, open, () => setOpen(false));
 
   // Derived from what is already loaded rather than a keys lookup. Once a
   // filter is active the chip must stay visible regardless, or the only clue
@@ -49,7 +43,10 @@ export default function OriginFilterChip() {
       <button
         onClick={() => setOpen((v) => !v)}
         title={`Showing: ${current.hint.toLowerCase()}`}
-        className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--border)] ${
+        aria-label={`Gallery filter: ${current.label}`}
+        aria-haspopup="true"
+        aria-expanded={open}
+        className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium transition-colors hover:bg-[var(--border)] max-sm:min-h-10 ${
           active ? AGENT_TEXT : "text-text-secondary"
         }`}
         suppressHydrationWarning
@@ -68,13 +65,14 @@ export default function OriginFilterChip() {
                 dispatch({ type: "SET_ORIGIN_FILTER", payload: o.id });
                 setOpen(false);
               }}
-              className="w-full flex items-center gap-2 px-3 py-2 text-left hover:bg-[var(--border)] transition-colors"
+              aria-pressed={o.id === state.originFilter}
+              className="w-full flex items-center gap-2 px-3 py-2 max-sm:py-3 text-left hover:bg-[var(--border)] transition-colors"
             >
               <div className="flex-1 min-w-0">
                 <p className={`text-sm ${o.id === state.originFilter ? AGENT_TEXT : "text-text-primary"}`}>
                   {o.label}
                 </p>
-                <p className="text-[11px] text-text-secondary/60">{o.hint}</p>
+                <p className="text-[11px] text-text-secondary/80">{o.hint}</p>
               </div>
               {o.id === state.originFilter && <Check size={12} className={`${AGENT_TEXT} shrink-0`} />}
             </button>

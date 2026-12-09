@@ -20,7 +20,7 @@ export const AGENT_TEXT = "text-accent";
 export const AGENT_CHIP = "bg-accent/12 border border-accent/25 text-accent";
 
 /** Pill sitting on an image. Matches the model chip already on the card. */
-export const AGENT_CHIP_ON_IMAGE = "bg-black/40 text-white/70 backdrop-blur-sm";
+export const AGENT_CHIP_ON_IMAGE = "bg-black/50 text-white/90 backdrop-blur-sm";
 
 /** Filled control: the app's primary button. */
 export const AGENT_BUTTON = "bg-accent text-black font-semibold hover:bg-accent-hover disabled:opacity-40";

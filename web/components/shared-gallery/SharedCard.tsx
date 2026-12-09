@@ -120,7 +120,7 @@ const SharedCard = memo(function SharedCard({
           y: { duration: 0.35, delay: Math.min(index * 0.05, 0.3), ease: [0.23, 1, 0.32, 1] },
           scale: { duration: 0.15, ease: [0.23, 1, 0.32, 1] },
         }}
-        className="@container group relative cursor-pointer overflow-hidden w-full h-full"
+        className="@container group relative cursor-pointer overflow-hidden w-full h-full bg-white/[0.04]"
         onClick={(e) => {
           if (batchMode && onSelect) {
             onSelect(image.id, !isSelected, e.shiftKey);
@@ -131,7 +131,7 @@ const SharedCard = memo(function SharedCard({
       >
         {thumbnailSrc ? (
 
-          <img src={thumbnailSrc} alt={image.prompt} className="block h-full w-full object-cover" draggable={false}
+          <img src={thumbnailSrc} alt="" decoding="async" className="block h-full w-full object-cover" draggable={false}
             onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = "none"; }}
           />
         ) : (
@@ -140,18 +140,28 @@ const SharedCard = memo(function SharedCard({
           </div>
         )}
 
+        {/* The card's primary action as a real button, so keyboard and screen
+            reader users can reach it. Its click bubbles to the card handler. */}
+        <button
+          type="button"
+          aria-label={batchMode ? `${isSelected ? "Deselect" : "Select"}: ${image.prompt}` : `Open image: ${image.prompt}`}
+          className="absolute inset-0 h-full w-full cursor-pointer focus-visible:outline-offset-[-3px]"
+        />
+
         {isSelected && <div className="absolute inset-0 bg-accent/20 pointer-events-none" />}
 
         {/* Batch select checkbox — top-left, visible on hover or when selected */}
         {onSelect && (
           <button
             onClick={(e) => { e.stopPropagation(); onSelect(image.id, !isSelected, e.shiftKey); }}
-            className={`absolute top-2 left-2 z-10 flex h-5 w-5 items-center justify-center rounded transition-all ${
+            className={`absolute top-2 left-2 z-10 flex h-5 w-5 max-sm:hidden items-center justify-center rounded transition-all ${
               isSelected
                 ? "opacity-100 bg-accent border-2 border-accent"
-                : "opacity-0 group-hover:opacity-100 bg-black/40 border-2 border-white/60 backdrop-blur-sm"
+                : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 bg-black/40 border-2 border-white/60 backdrop-blur-sm"
             }`}
             title={isSelected ? "Deselect" : "Select"}
+            aria-label={isSelected ? "Deselect image" : "Select image"}
+            aria-pressed={isSelected}
           >
             {isSelected && <Check size={11} className="text-black" strokeWidth={3} />}
           </button>
@@ -162,7 +172,7 @@ const SharedCard = memo(function SharedCard({
           <button
             onClick={handleRestore}
             data-hover-only
-            className={`absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-black/40 text-white/70 backdrop-blur-sm transition-all hover:bg-black/60 hover:text-white ${menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+            className={`absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-black/40 text-white/70 backdrop-blur-sm transition-all hover:bg-black/60 hover:text-white ${menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`}
             title="Restore to prompt"
           >
             <Wand2 size={12} />
@@ -174,25 +184,27 @@ const SharedCard = memo(function SharedCard({
           ref={moreButtonRef}
           onClick={handleMenuOpen}
           data-hover-only
-          className={`absolute ${onRestore ? "top-9" : "top-2"} right-2 z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-black/40 text-white/70 backdrop-blur-sm transition-all hover:bg-black/60 hover:text-white ${menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
+          className={`absolute ${onRestore ? "top-9" : "top-2"} right-2 z-10 flex h-6 w-6 items-center justify-center rounded-lg bg-black/40 text-white/70 backdrop-blur-sm transition-all hover:bg-black/60 hover:text-white ${menuOpen ? "opacity-100" : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"}`}
           title="More options"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
         >
           <MoreVertical size={12} />
         </button>
 
         {/* Bottom gradient overlay — same structure as ImageCard */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none sm:pointer-events-auto">
+        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-200 pointer-events-none sm:pointer-events-auto">
           <div className="absolute bottom-3 left-3 right-3 overflow-hidden flex items-end justify-between gap-2">
             {/* Left: username + prompt */}
             <div className="flex-1 min-w-0 flex flex-col gap-0.5 overflow-hidden">
               {image.username && (
-                <span className="text-[9px] font-medium text-amber-300/70 leading-none">{image.username}</span>
+                <span className="text-[10px] font-medium text-amber-300 leading-none">{image.username}</span>
               )}
-              <p className="truncate text-xs text-white/70">{image.prompt}</p>
+              <p className="truncate text-xs text-white/85">{image.prompt}</p>
             </div>
             {/* Right: actions */}
             <div className="flex items-center gap-1 shrink-0">
-              <span className="hidden [@container(min-width:280px)]:inline-block rounded bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-white/55">
+              <span className="hidden [@container(min-width:280px)]:inline-block rounded bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-white/80">
                 {modelLabel}
               </span>
               <button onClick={handleCopy} className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/20" title="Copy prompt">
@@ -232,12 +244,12 @@ const SharedCard = memo(function SharedCard({
             style={{ right: window.innerWidth - menuPos.x, top: menuPos.y + 4 }}
             onClick={(e) => e.stopPropagation()}
           >
-            <p className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-text-secondary/50">
+            <p className="px-3 pt-1.5 pb-1 text-[10px] font-semibold uppercase tracking-wider text-text-secondary/75">
               Save to collection
             </p>
             <div className="border-t border-[var(--border)] mb-1" />
             {workspaces.length === 0 ? (
-              <p className="px-3 py-2 text-xs text-text-secondary/50">No workspaces</p>
+              <p className="px-3 py-2 text-xs text-text-secondary/75">No workspaces</p>
             ) : (
               workspaces.map((ws) => (
                 <button
@@ -246,7 +258,7 @@ const SharedCard = memo(function SharedCard({
                   className="w-full flex items-center justify-between px-3 py-2 text-xs text-text-primary hover:bg-[var(--border)] transition-colors"
                 >
                   {ws.name}
-                  <ChevronRight size={11} className="text-text-secondary/40" />
+                  <ChevronRight size={11} className="text-text-secondary/75" />
                 </button>
               ))
             )}

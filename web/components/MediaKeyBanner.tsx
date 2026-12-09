@@ -21,6 +21,7 @@ export default function MediaKeyBanner() {
       {show && (
         <motion.div
           key="media-key-bar"
+          role="status"
           initial={{ opacity: 0, y: -10 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -10 }}
@@ -39,7 +40,7 @@ export default function MediaKeyBanner() {
           {isAdmin && (
             <button
               onClick={() => dispatch({ type: "OPEN_CREDENTIAL_MODAL" })}
-              className="ml-auto flex flex-shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-black transition-colors hover:bg-accent-hover"
+              className="ml-auto flex flex-shrink-0 items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-black transition-colors hover:bg-accent-hover max-sm:min-h-10"
             >
               Add key <ArrowRight size={13} />
             </button>

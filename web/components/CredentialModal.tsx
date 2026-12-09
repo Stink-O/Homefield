@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Check, KeyRound, Trash2, ShieldCheck } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
+import { useModalBehavior } from "@/lib/hooks/useModalBehavior";
 import KeyJsonInput from "./credentials/KeyJsonInput";
 import SetupGuide from "./credentials/SetupGuide";
 import OwnKeyPanel from "./credentials/OwnKeyPanel";
@@ -35,6 +36,7 @@ export default function CredentialModal() {
   const [saved, setSaved] = useState(false);
 
   const open = state.credentialModalOpen;
+  const dialogRef = useModalBehavior({ active: open, onClose: () => dispatch({ type: "CLOSE_CREDENTIAL_MODAL" }) });
   const { status: own, loading: ownLoading, busy: ownBusy, saveKey, clearKey } = useOwnCredentials(open);
 
   const loadStatus = useCallback(async () => {
@@ -140,12 +142,17 @@ export default function CredentialModal() {
       >
         <motion.div
           key="cred-content"
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Connect Google Cloud"
+          tabIndex={-1}
           initial={{ opacity: 0, scale: 0.96, y: 8 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: 8 }}
           transition={{ type: "spring", damping: 25, stiffness: 300 }}
           onClick={(e) => e.stopPropagation()}
-          className="glass-heavy w-full max-w-md rounded-2xl p-6 overflow-y-auto max-h-[90dvh]"
+          className="glass-heavy w-full max-w-md rounded-2xl p-6 overflow-y-auto max-h-[90dvh] outline-none"
         >
           {/* Header */}
           <div className="flex items-start justify-between mb-5">
@@ -159,7 +166,8 @@ export default function CredentialModal() {
             </div>
             <button
               onClick={close}
-              className="flex h-7 w-7 items-center justify-center rounded-lg text-text-secondary transition-colors hover:text-text-primary hover:bg-[var(--border)]"
+              aria-label="Close"
+              className="tap-target flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:text-text-primary hover:bg-[var(--border)]"
             >
               <X size={16} />
             </button>
@@ -183,7 +191,7 @@ export default function CredentialModal() {
                     <p className="text-sm text-text-primary truncate">
                       {status.clientEmail ? `Connected as ${status.clientEmail}` : "Connected"}
                     </p>
-                    <p className="text-xs text-text-secondary/50">
+                    <p className="text-xs text-text-secondary/75">
                       {onEnv ? "Loaded from environment file" : "Stored securely, encrypted"}
                     </p>
                   </div>
@@ -195,7 +203,7 @@ export default function CredentialModal() {
                 <button
                   onClick={() => save({ migrateFromEnv: true })}
                   disabled={saving}
-                  className="mb-4 w-full rounded-xl border border-accent/30 bg-accent/10 px-3.5 py-2.5 text-sm text-accent hover:bg-accent/15 transition-colors disabled:opacity-50"
+                  className="mb-4 w-full rounded-xl border border-accent/30 bg-accent/10 px-3.5 py-2.5 text-sm text-accent hover:bg-accent/15 transition-colors disabled:opacity-50 max-sm:min-h-11"
                 >
                   Move this key into encrypted storage
                 </button>
@@ -208,16 +216,16 @@ export default function CredentialModal() {
                 disabled={saving}
               />
 
-              <p className="mt-2 text-xs text-text-secondary/40">
+              <p className="mt-2 text-xs text-text-secondary/75">
                 This is the instance key. Everyone on the shared tier generates with it.
               </p>
 
-              {error && <p className="mt-3 text-xs text-red-400">{error}</p>}
+              {error && <p role="alert" className="mt-3 text-xs text-red-400">{error}</p>}
 
               <button
                 onClick={() => save({ json })}
                 disabled={saving || !json.trim()}
-                className="mt-4 w-full flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed"
+                className="mt-4 w-full flex min-h-11 items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-semibold text-black transition-colors hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {saved ? <><Check size={15} /> Connected</> : saving ? "Verifying key..." : status?.configured ? "Save new key" : "Connect"}
               </button>
@@ -226,7 +234,7 @@ export default function CredentialModal() {
                 <button
                   onClick={remove}
                   disabled={saving}
-                  className="mt-2 w-full flex items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs text-text-secondary/60 hover:text-red-400 transition-colors disabled:opacity-40"
+                  className="mt-2 w-full flex min-h-10 items-center justify-center gap-1.5 rounded-xl px-4 py-2 text-xs text-text-secondary/80 hover:text-red-400 transition-colors disabled:opacity-40"
                 >
                   <Trash2 size={13} /> Remove key
                 </button>

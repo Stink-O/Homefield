@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { motion } from "framer-motion";
 import { Download, Trash2, Copy, ArrowRightLeft, ChevronDown, CheckSquare } from "lucide-react";
 import DeleteConfirmModal from "./DeleteConfirmModal";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 
 interface BatchSelectBarProps {
   count: number;
@@ -45,20 +46,9 @@ export default function BatchSelectBar({
 
   const otherWorkspaces = workspaces.filter((ws) => ws.id !== currentWorkspaceId);
 
-  // Close dropdowns when clicking outside
-  useEffect(() => {
-    if (!copyMenuOpen && !moveMenuOpen) return;
-    const handleClick = (e: MouseEvent) => {
-      if (copyRef.current && !copyRef.current.contains(e.target as Node)) {
-        setCopyMenuOpen(false);
-      }
-      if (moveRef.current && !moveRef.current.contains(e.target as Node)) {
-        setMoveMenuOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [copyMenuOpen, moveMenuOpen]);
+  // Close dropdowns on outside click or Escape
+  useDismissable(copyRef, copyMenuOpen, () => setCopyMenuOpen(false));
+  useDismissable(moveRef, moveMenuOpen, () => setMoveMenuOpen(false));
 
   return (
     <motion.div
@@ -101,6 +91,8 @@ export default function BatchSelectBar({
                 <button
                   onClick={() => { setCopyMenuOpen((v) => !v); setMoveMenuOpen(false); }}
                   aria-label="Copy to workspace"
+                  aria-haspopup="true"
+                  aria-expanded={copyMenuOpen}
                   title="Copy to"
                   className="flex items-center gap-1.5 rounded-xl bg-[var(--border)] px-3 lg:px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary whitespace-nowrap"
                 >
@@ -128,6 +120,8 @@ export default function BatchSelectBar({
                 <button
                   onClick={() => { setMoveMenuOpen((v) => !v); setCopyMenuOpen(false); }}
                   aria-label="Move to workspace"
+                  aria-haspopup="true"
+                  aria-expanded={moveMenuOpen}
                   title="Move to"
                   className="flex items-center gap-1.5 rounded-xl bg-[var(--border)] px-3 lg:px-4 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary whitespace-nowrap"
                 >
@@ -162,7 +156,7 @@ export default function BatchSelectBar({
             <span className="hidden md:inline">Delete</span>
           </button>
 
-          <p className="hidden lg:block pl-1 text-xs text-text-secondary/50 pointer-events-none whitespace-nowrap">ESC to cancel</p>
+          <p className="hidden lg:block pl-1 text-xs text-text-secondary/75 pointer-events-none whitespace-nowrap">ESC to cancel</p>
         </div>
       </div>
       <DeleteConfirmModal

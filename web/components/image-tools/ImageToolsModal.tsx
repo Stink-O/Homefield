@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, Download, Layers, Maximize, PenTool, Wand2, X } from "lucide-react";
 import EditPanel from "./EditPanel";
+import { useModalBehavior } from "@/lib/hooks/useModalBehavior";
 import type { GeneratedImageMeta, ImageTool } from "@/lib/types";
 
 type View = "menu" | "upscale" | "edit-area" | "layers" | "svg";
@@ -14,9 +15,10 @@ const TOOLS = [
   { view: "svg", title: "Export as SVG", Icon: PenTool },
 ] as const;
 
-const primary = "w-full rounded-xl bg-accent py-2.5 text-sm font-semibold text-black transition-opacity disabled:opacity-30";
-const secondary = "rounded-lg border border-[var(--chrome-border)] px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary disabled:opacity-30";
-const field = "w-full rounded-lg border border-[var(--chrome-border)] bg-[var(--chrome-surface)] px-3 py-2 text-base text-text-primary outline-none placeholder-text-secondary/40 sm:text-sm";
+const primary = "w-full rounded-xl bg-accent py-2.5 text-sm font-semibold text-black transition-opacity disabled:opacity-40 max-sm:min-h-11";
+const secondary = "rounded-lg border border-[var(--chrome-border)] px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary disabled:opacity-40 max-sm:min-h-10";
+const iconButton = "tap-target flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary hover:bg-[var(--chrome-surface-hover)] hover:text-text-primary transition-colors";
+const field = "w-full rounded-lg border border-[var(--chrome-border)] bg-[var(--chrome-surface)] px-3 py-2 text-base text-text-primary outline-none placeholder-text-secondary/75 sm:text-sm";
 
 /** Nano Banana 3 operations on one image from the library. */
 export default function ImageToolsModal({
@@ -31,6 +33,7 @@ export default function ImageToolsModal({
   const [view, setView] = useState<View>("menu");
   const [parts, setParts] = useState("");
   const [hasSvg, setHasSvg] = useState(false);
+  const dialogRef = useModalBehavior({ onClose });
 
   useEffect(() => {
     fetch(`/api/images/${image.id}/svg`, { method: "HEAD" })
@@ -43,22 +46,25 @@ export default function ImageToolsModal({
   return (
     <div className="fixed inset-0 z-[500] flex items-end justify-center bg-black/80 sm:items-center sm:p-6" onClick={onClose}>
       <div
+        ref={dialogRef}
         role="dialog"
+        aria-modal="true"
         aria-label="Nano Banana 3 tools"
-        className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-[var(--chrome-border)] sm:max-w-xl sm:rounded-2xl"
+        tabIndex={-1}
+        className="flex max-h-[92dvh] w-full flex-col rounded-t-2xl border border-[var(--chrome-border)] outline-none sm:max-w-xl sm:rounded-2xl"
         style={{ background: "var(--surface)" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex shrink-0 items-center gap-2 border-b border-[var(--chrome-border)] px-4 py-3">
           {view !== "menu" && (
-            <button onClick={() => setView("menu")} aria-label="Back to tools" className="text-text-secondary hover:text-text-primary">
+            <button onClick={() => setView("menu")} aria-label="Back to tools" className={`${iconButton} -ml-1.5`}>
               <ArrowLeft size={16} />
             </button>
           )}
           <h2 className="text-sm font-semibold text-text-primary">
             {TOOLS.find((t) => t.view === view)?.title ?? "Nano Banana 3 tools"}
           </h2>
-          <button onClick={onClose} aria-label="Close tools" className="ml-auto text-text-secondary hover:text-text-primary">
+          <button onClick={onClose} aria-label="Close tools" className={`${iconButton} -mr-1.5 ml-auto`}>
             <X size={16} />
           </button>
         </div>
@@ -70,7 +76,7 @@ export default function ImageToolsModal({
                 <button
                   key={target}
                   onClick={() => setView(target)}
-                  className="flex items-center gap-3 rounded-xl border border-[var(--chrome-border)] bg-[var(--chrome-surface)] p-3 text-left hover:bg-[var(--chrome-surface-hover)]"
+                  className="flex items-center gap-3 rounded-xl border border-[var(--chrome-border)] bg-[var(--chrome-surface)] p-3 text-left transition-colors hover:border-[var(--chrome-border-strong)] hover:bg-[var(--chrome-surface-hover)] max-sm:min-h-12"
                 >
                   <Icon size={18} className="shrink-0 text-accent" />
                   <span className="text-sm font-medium text-text-primary">{title}</span>
@@ -89,7 +95,7 @@ export default function ImageToolsModal({
                   Upscale to {size}
                 </button>
               ))}
-              {longSide >= 4096 && <p className="text-xs text-text-secondary/60">It is already at 4K.</p>}
+              {longSide >= 4096 && <p className="text-xs text-text-secondary/80">It is already at 4K.</p>}
             </div>
           )}
 
@@ -105,7 +111,7 @@ export default function ImageToolsModal({
               <button className={primary} disabled={!parts.trim()} onClick={() => onRun({ kind: "layers" }, parts.trim())}>
                 Split into layers
               </button>
-              <p className="text-xs text-text-secondary/60">
+              <p className="text-xs text-text-secondary/80">
                 Name the objects to cut out, back to front. The background always comes first. The result is saved as one image that opens as a stack of layers, and Google bills each layer as an image.
               </p>
             </div>
@@ -121,7 +127,7 @@ export default function ImageToolsModal({
               <button className={hasSvg ? `${secondary} w-full` : primary} onClick={() => onRun({ kind: "svg" }, image.prompt)}>
                 {hasSvg ? "Make a new SVG" : "Make SVG"}
               </button>
-              <p className="text-xs text-text-secondary/60">Saves a new image with an SVG file attached. Open its tools again to download it.</p>
+              <p className="text-xs text-text-secondary/80">Saves a new image with an SVG file attached. Open its tools again to download it.</p>
             </div>
           )}
         </div>

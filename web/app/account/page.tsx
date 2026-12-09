@@ -76,19 +76,23 @@ export default function AccountPage() {
     <div className="min-h-screen bg-bg text-text-primary">
       <div className="max-w-lg mx-auto px-6 py-10">
 
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-10">
+        {/* Header: same back link as the admin page */}
+        <div className="flex items-center justify-between gap-4 mb-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <Image src="/logo-header.png" alt="" width={36} height={36} className="rounded-xl shrink-0" />
+            <div className="min-w-0">
+              <h1 className="text-xl font-semibold text-text-primary">Account settings</h1>
+              <p className="truncate text-xs text-text-secondary/80">Signed in as {username}</p>
+            </div>
+          </div>
           <Link
             href="/"
-            className="flex items-center justify-center h-9 w-9 rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] text-text-secondary/60 hover:text-text-primary hover:bg-[var(--chrome-surface-hover)] transition-colors"
+            className="shrink-0 flex min-h-10 items-center gap-2 rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-3 sm:px-4 text-sm text-text-secondary hover:text-text-primary hover:bg-[var(--chrome-surface-hover)] transition-colors"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={14} />
+            <span className="hidden sm:inline">Back to HomeField</span>
+            <span className="sm:hidden">Back</span>
           </Link>
-          <Image src="/logo-header.png" alt="HomeField" width={36} height={36} className="rounded-xl" />
-          <div>
-            <h1 className="text-lg font-semibold text-text-primary">Account settings</h1>
-            <p className="text-xs text-text-secondary/60">Signed in as {username}</p>
-          </div>
         </div>
 
         <div className="flex flex-col gap-5">
@@ -103,13 +107,13 @@ export default function AccountPage() {
             </div>
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-text-secondary/60">Current username</label>
-                <div className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-3 text-sm text-text-secondary/50">
+                <span className="text-xs text-text-secondary/80">Current username</span>
+                <div className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-3 text-sm text-text-secondary/75">
                   {username}
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-text-secondary/60" htmlFor="new-username">New username</label>
+                <label className="text-xs text-text-secondary/80" htmlFor="new-username">New username</label>
                 <input
                   id="new-username"
                   type="text"
@@ -117,14 +121,14 @@ export default function AccountPage() {
                   onChange={(e) => setNewUsername(e.target.value)}
                   placeholder="Enter new username"
                   required
-                  className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:border-[#a3e635]/50 transition-colors"
+                  className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary/70 focus:outline-none focus:border-accent/50 transition-colors"
                 />
               </div>
-              {usernameError && <p className="text-sm text-red-400">{usernameError}</p>}
+              {usernameError && <p role="alert" className="text-sm text-red-400">{usernameError}</p>}
               <button
                 type="submit"
                 disabled={usernameLoading || !newUsername.trim()}
-                className="self-start flex items-center gap-2 rounded-xl bg-[#a3e635] hover:bg-[#bef264] text-black font-semibold px-5 py-2.5 text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="self-start flex items-center gap-2 rounded-xl bg-accent hover:bg-accent-hover text-black font-semibold px-5 py-2.5 text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed max-sm:min-h-11"
               >
                 {usernameDone ? <><Check size={14} /> Saved</> : usernameLoading ? "Saving..." : "Save username"}
               </button>
@@ -141,7 +145,7 @@ export default function AccountPage() {
             </div>
             <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-text-secondary/60" htmlFor="current-pw">Current password</label>
+                <label className="text-xs text-text-secondary/80" htmlFor="current-pw">Current password</label>
                 <input
                   id="current-pw"
                   type="password"
@@ -149,11 +153,11 @@ export default function AccountPage() {
                   onChange={(e) => setCurrentPassword(e.target.value)}
                   placeholder="Enter current password"
                   required
-                  className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:border-[var(--chrome-border-strong)] transition-colors"
+                  className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary/70 focus:outline-none focus:border-accent/50 transition-colors"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-text-secondary/60" htmlFor="new-pw">New password</label>
+                <label className="text-xs text-text-secondary/80" htmlFor="new-pw">New password</label>
                 <input
                   id="new-pw"
                   type="password"
@@ -161,11 +165,11 @@ export default function AccountPage() {
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Enter new password"
                   required
-                  className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:border-[var(--chrome-border-strong)] transition-colors"
+                  className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary/70 focus:outline-none focus:border-accent/50 transition-colors"
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs text-text-secondary/60" htmlFor="confirm-pw">Confirm new password</label>
+                <label className="text-xs text-text-secondary/80" htmlFor="confirm-pw">Confirm new password</label>
                 <input
                   id="confirm-pw"
                   type="password"
@@ -173,14 +177,14 @@ export default function AccountPage() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Repeat new password"
                   required
-                  className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:border-[var(--chrome-border-strong)] transition-colors"
+                  className="rounded-xl bg-[var(--chrome-surface)] border border-[var(--chrome-border)] px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary/70 focus:outline-none focus:border-accent/50 transition-colors"
                 />
               </div>
-              {passwordError && <p className="text-sm text-red-400">{passwordError}</p>}
+              {passwordError && <p role="alert" className="text-sm text-red-400">{passwordError}</p>}
               <button
                 type="submit"
                 disabled={passwordLoading || !currentPassword || !newPassword || !confirmPassword}
-                className="self-start flex items-center gap-2 rounded-xl bg-[var(--chrome-surface-hover)] hover:bg-[var(--border)] border border-[var(--chrome-border)] text-text-primary font-semibold px-5 py-2.5 text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className="self-start flex items-center gap-2 rounded-xl bg-[var(--chrome-surface-hover)] hover:bg-[var(--border)] border border-[var(--chrome-border)] text-text-primary font-semibold px-5 py-2.5 text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed max-sm:min-h-11"
               >
                 {passwordDone ? <><Check size={14} /> Saved</> : passwordLoading ? "Saving..." : "Save password"}
               </button>

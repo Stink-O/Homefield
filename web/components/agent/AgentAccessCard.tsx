@@ -31,11 +31,11 @@ export default function AgentAccessCard({ onOpen }: { onOpen: () => void }) {
             ? `${live.length} agent${live.length === 1 ? "" : "s"} connected`
             : "No agents connected"}
         </p>
-        {subtitle && <p className="truncate text-xs text-text-secondary/50">{subtitle}</p>}
+        {subtitle && <p className="truncate text-xs text-text-secondary/75">{subtitle}</p>}
       </div>
       <button
         onClick={onOpen}
-        className="flex-shrink-0 rounded-lg bg-[var(--border)] px-3 py-2 text-xs text-text-secondary hover:text-text-primary transition-colors"
+        className="flex-shrink-0 rounded-lg bg-[var(--border)] px-3 py-2 text-xs text-text-secondary hover:text-text-primary transition-colors max-sm:min-h-10"
       >
         {connected ? "Manage" : "Set up"}
       </button>

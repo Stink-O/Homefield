@@ -462,8 +462,9 @@ export default function CommandBar({ onGenerate, promptRef, restoreRef, addImage
               {images.length === 0 && (
                 <button
                   onClick={() => fileInputRef.current?.click()}
-                  className="mt-1.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-text-secondary/30 hover:bg-white/10 hover:text-text-primary transition-colors"
-                  title="Attach image"
+                  className="mt-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-text-secondary/80 hover:bg-white/10 hover:text-text-primary transition-colors"
+                  title="Attach reference image"
+                  aria-label="Attach reference image"
                 >
                   <Plus size={16} />
                 </button>
@@ -476,15 +477,16 @@ export default function CommandBar({ onGenerate, promptRef, restoreRef, addImage
                 onKeyDown={handleKeyDown}
                 onPaste={handlePaste}
                 placeholder="Describe the scene you imagine..."
+                aria-label="Prompt"
                 rows={2}
-                className="flex-1 resize-none bg-transparent px-1 py-1 text-base text-text-primary placeholder-text-secondary/55 outline-none disabled:opacity-40 leading-relaxed max-h-[30vh] overflow-y-auto transition-[height] duration-150 ease-in-out"
+                className="flex-1 resize-none bg-transparent px-1 py-1 text-base text-text-primary placeholder-text-secondary/80 outline-none disabled:opacity-40 leading-relaxed max-h-[30vh] overflow-y-auto transition-[height] duration-150 ease-in-out"
               />
             </div>
 
             {prompt.length >= PROMPT_COUNTER_THRESHOLD && (
               <div
                 className={`mt-1 text-right text-[11px] tabular-nums ${
-                  prompt.length >= MAX_PROMPT_LENGTH ? "text-red-400" : "text-text-secondary/60"
+                  prompt.length >= MAX_PROMPT_LENGTH ? "text-red-400" : "text-text-secondary/80"
                 }`}
               >
                 {prompt.length.toLocaleString()} / {MAX_PROMPT_LENGTH.toLocaleString()}
@@ -506,10 +508,11 @@ export default function CommandBar({ onGenerate, promptRef, restoreRef, addImage
                     <Tooltip content="Grounds generation in real-time web data. Useful for current events, recent imagery, or specific real-world references.">
                       <button
                         onClick={() => dispatch({ type: "TOGGLE_SEARCH_GROUNDING" })}
+                        aria-pressed={state.searchGrounding}
                         className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
                           state.searchGrounding
                             ? "bg-accent/15 text-accent"
-                            : "text-text-secondary/60 hover:text-text-primary hover:bg-[var(--border)]"
+                            : "text-text-secondary/80 hover:text-text-primary hover:bg-[var(--border)]"
                         }`}
                       >
                         <Globe size={13} />
@@ -532,15 +535,17 @@ export default function CommandBar({ onGenerate, promptRef, restoreRef, addImage
                 <button
                   onClick={handleClear}
                   disabled={!hasContent}
-                  className="flex items-center justify-center w-9 h-9 rounded-xl text-text-secondary/40 transition-colors hover:text-red-400 hover:bg-white/5 disabled:opacity-20 disabled:cursor-not-allowed disabled:hover:text-text-secondary/40 disabled:hover:bg-transparent"
+                  className="flex items-center justify-center w-9 h-9 rounded-xl text-text-secondary/75 transition-colors hover:text-red-400 hover:bg-white/5 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:text-text-secondary/75 disabled:hover:bg-transparent"
                   title="Clear prompt and images"
+                  aria-label="Clear prompt and images"
                 >
                   <Trash2 size={15} />
                 </button>
                 <button
                   onClick={handleSubmit}
                   disabled={!canGenerate}
-                  className="flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-black transition-all hover:bg-accent-hover disabled:opacity-30 disabled:cursor-not-allowed"
+                  title="Generate (Ctrl or Cmd + Enter)"
+                  className="flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-black transition-all hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Sparkles size={15} />
                   Generate

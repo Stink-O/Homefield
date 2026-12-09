@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import { MODEL_QUALITIES, type Quality } from "@/lib/types";
 
 export default function QualitySelector() {
@@ -11,20 +12,16 @@ export default function QualitySelector() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node))
-        setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  useDismissable(ref, open, () => setOpen(false));
 
   return (
     <div ref={ref} className="relative">
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary hover:bg-white/[0.06]"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={`Quality: ${state.quality}`}
+        className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary hover:bg-white/[0.06] max-sm:min-h-10"
       >
         <span>{state.quality}</span>
       </button>
@@ -38,7 +35,7 @@ export default function QualitySelector() {
             transition={{ duration: 0.15 }}
             className="absolute bottom-full left-0 z-[60] mb-2 w-36 glass-heavy rounded-xl py-1.5"
           >
-            <div className="px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-text-secondary/50">
+            <div className="px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-text-secondary/75">
               Quality
             </div>
             {MODEL_QUALITIES[state.selectedModel].map((id) => ({ id, label: id })).map((q) => (
@@ -48,7 +45,8 @@ export default function QualitySelector() {
                   dispatch({ type: "SET_QUALITY", payload: q.id as Quality });
                   setOpen(false);
                 }}
-                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm transition-colors hover:bg-white/[0.06]"
+                aria-pressed={state.quality === q.id}
+                className="flex w-full items-center gap-2.5 px-3 py-2.5 text-sm transition-colors hover:bg-white/[0.06] max-sm:min-h-11"
               >
                 <span
                   className={

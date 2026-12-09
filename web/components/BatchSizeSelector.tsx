@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Minus, Plus, Check } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import { motion, AnimatePresence } from "framer-motion";
 import type { BatchSize } from "@/lib/types";
 
@@ -38,21 +39,17 @@ export default function BatchSizeSelector({ dropdown }: BatchSizeSelectorProps) 
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!dropdown) return;
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, [dropdown]);
+  useDismissable(ref, !!dropdown && open, () => setOpen(false));
 
   if (dropdown) {
     return (
       <div ref={ref} className="relative">
         <button
           onClick={() => setOpen(!open)}
-          className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary hover:bg-white/[0.06]"
+          aria-haspopup="true"
+          aria-expanded={open}
+          aria-label={`Images per generation: ${state.batchSize}`}
+          className="flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary hover:bg-white/[0.06] max-sm:min-h-10"
         >
           <LayersIcon size={14} />
           <span>{state.batchSize}</span>
@@ -66,16 +63,17 @@ export default function BatchSizeSelector({ dropdown }: BatchSizeSelectorProps) 
               transition={{ duration: 0.15 }}
               className="absolute bottom-full left-0 z-[60] mb-2 w-32 glass-heavy rounded-xl py-1.5"
             >
-              <div className="px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-text-secondary/50">
+              <div className="px-3 py-1.5 text-[10px] font-medium uppercase tracking-wider text-text-secondary/75">
                 Batch Size
               </div>
               {([1, 2, 3, 4] as BatchSize[]).map((n) => (
                 <button
                   key={n}
                   onClick={() => { dispatch({ type: "SET_BATCH_SIZE", payload: n }); setOpen(false); }}
-                  className="flex w-full items-center gap-3 px-3 py-2.5 transition-colors hover:bg-white/[0.06]"
+                  aria-pressed={state.batchSize === n}
+                  className="flex w-full items-center gap-3 px-3 py-2.5 transition-colors hover:bg-white/[0.06] max-sm:min-h-11"
                 >
-                  <span className={`${state.batchSize === n ? "text-text-primary" : "text-text-secondary/50"}`}>
+                  <span className={`${state.batchSize === n ? "text-text-primary" : "text-text-secondary/75"}`}>
                     <BatchDots n={n} />
                   </span>
                   <span className={`text-sm ${state.batchSize === n ? "text-text-primary font-medium" : "text-text-secondary"}`}>
@@ -103,6 +101,7 @@ export default function BatchSizeSelector({ dropdown }: BatchSizeSelectorProps) 
       <button
         onClick={decrement}
         disabled={state.batchSize <= 1}
+        aria-label="Fewer images"
         className="flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:text-text-primary hover:bg-white/[0.06] disabled:opacity-25 disabled:cursor-not-allowed"
       >
         <Minus size={14} />
@@ -113,6 +112,7 @@ export default function BatchSizeSelector({ dropdown }: BatchSizeSelectorProps) 
       <button
         onClick={increment}
         disabled={state.batchSize >= 4}
+        aria-label="More images"
         className="flex h-8 w-8 items-center justify-center rounded-lg text-text-secondary transition-colors hover:text-text-primary hover:bg-white/[0.06] disabled:opacity-25 disabled:cursor-not-allowed"
       >
         <Plus size={14} />

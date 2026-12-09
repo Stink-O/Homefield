@@ -8,6 +8,7 @@ import { useWebHaptics } from "web-haptics/react";
 import Tooltip from "./Tooltip";
 import ZoomModal from "./ZoomModal";
 import { useApp } from "@/contexts/AppContext";
+import { useModalBehavior } from "@/lib/hooks/useModalBehavior";
 import { MODEL_IMAGE_LIMITS, SEARCH_GROUNDING_MODELS, MAX_PROMPT_LENGTH, PROMPT_COUNTER_THRESHOLD, type AttachedImage } from "@/lib/types";
 import { saveDraftImages, loadDraftImages } from "@/lib/storage";
 import { useSheetKeyboard, SheetKeyboardDebug } from "@/lib/hooks/useSheetKeyboard";
@@ -47,6 +48,7 @@ export default function MobilePromptSheet({
   const sheetRef = useRef<HTMLDivElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const skipFocusRef = useRef(false);
+  const dialogRef = useModalBehavior({ active: open, onClose: () => setOpen(false) });
   const maxImages = MODEL_IMAGE_LIMITS[state.selectedModel] ?? 14;
   const canGenerate = prompt.trim().length > 0;
   const atLimit = images.length >= maxImages;
@@ -271,13 +273,14 @@ export default function MobilePromptSheet({
       <div className="fixed bottom-0 left-0 right-0 z-40 px-4 pb-8 sm:hidden">
         <button
           onClick={() => setOpen(true)}
+          aria-label="Open prompt"
           className="w-full glass-command rounded-2xl px-4 py-3.5 flex items-center gap-3 text-left"
         >
           <Sparkles size={16} className="text-accent shrink-0" />
-          <span className="flex-1 text-sm text-text-secondary/70 truncate">
+          <span className="flex-1 text-sm text-text-secondary/88 truncate">
             {prompt.trim().length > 0 ? prompt.trim() : "Describe the scene you imagine..."}
           </span>
-          <ChevronUp size={16} className="text-text-secondary/60 shrink-0" />
+          <ChevronUp size={16} className="text-text-secondary/80 shrink-0" />
         </button>
       </div>
 
@@ -297,12 +300,19 @@ export default function MobilePromptSheet({
 
             {/* Sheet panel */}
             <motion.div
-              ref={sheetRef}
+              ref={(node: HTMLDivElement | null) => {
+                sheetRef.current = node;
+                dialogRef.current = node;
+              }}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Create an image"
+              tabIndex={-1}
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed inset-x-0 bottom-0 z-50 flex flex-col glass-command rounded-t-3xl"
+              className="fixed inset-x-0 bottom-0 z-50 flex flex-col glass-command rounded-t-3xl outline-none"
               style={{
                 maxHeight: kb.open && kb.viewportH > 0 ? `${kb.viewportH}px` : "90vh",
                 bottom: kb.offset,
@@ -327,9 +337,12 @@ export default function MobilePromptSheet({
                 <div className="absolute left-1/2 top-3 -translate-x-1/2 w-10 h-1 rounded-sm" style={{ background: "var(--chrome-handle)" }} />
                 <button
                   onClick={() => setOpen(false)}
-                  className="flex h-7 w-7 items-center justify-center rounded-md text-text-secondary/60 hover:text-text-primary transition-colors bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)]"
+                  aria-label="Close"
+                  className="flex h-10 w-10 -mr-2 items-center justify-center rounded-md text-text-secondary/80 hover:text-text-primary transition-colors"
                 >
-                  <X size={14} />
+                  <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--chrome-surface)]">
+                    <X size={14} />
+                  </span>
                 </button>
               </div>
 
@@ -350,11 +363,11 @@ export default function MobilePromptSheet({
                     className="w-full mb-3 rounded-2xl flex flex-col items-center justify-center gap-2.5 py-4 transition-colors border border-[var(--chrome-border)] bg-[var(--chrome-surface)] active:bg-[var(--chrome-surface-hover)]"
                   >
                     <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--chrome-surface-hover)]">
-                      <ImageIcon size={20} className="text-text-secondary/50" />
+                      <ImageIcon size={20} className="text-text-secondary/75" />
                     </div>
-                    <span className="text-sm text-text-secondary/50">
+                    <span className="text-sm text-text-secondary/75">
                       Choose images to upload{" "}
-                      <span className="text-text-secondary/30">(up to {maxImages})</span>
+                      <span className="text-text-secondary/55">(up to {maxImages})</span>
                     </span>
                   </button>
                 ) : (
@@ -381,13 +394,14 @@ export default function MobilePromptSheet({
                   onInput={triggerResize}
                   onPaste={handlePaste}
                   placeholder="Describe the scene you imagine..."
+                  aria-label="Prompt"
                   rows={3}
-                  className="w-full resize-none overscroll-contain bg-transparent rounded-xl px-3 py-2.5 text-base text-text-primary placeholder-text-secondary/40 outline-none leading-relaxed transition-colors border border-[var(--chrome-border)] focus:border-[var(--chrome-border-strong)]"
+                  className="w-full resize-none overscroll-contain bg-transparent rounded-xl px-3 py-2.5 text-base text-text-primary placeholder-text-secondary/75 outline-none leading-relaxed transition-colors border border-[var(--chrome-border)] focus:border-[var(--chrome-border-strong)]"
                 />
                 {prompt.length >= PROMPT_COUNTER_THRESHOLD && (
                   <div
                     className={`mt-1 text-right text-[11px] tabular-nums ${
-                      prompt.length >= MAX_PROMPT_LENGTH ? "text-red-400" : "text-text-secondary/60"
+                      prompt.length >= MAX_PROMPT_LENGTH ? "text-red-400" : "text-text-secondary/80"
                     }`}
                   >
                     {prompt.length.toLocaleString()} / {MAX_PROMPT_LENGTH.toLocaleString()}
@@ -419,10 +433,11 @@ export default function MobilePromptSheet({
                     <Tooltip content="Grounds generation in real-time web data. Useful for current events, recent imagery, or specific real-world references.">
                       <button
                         onClick={() => dispatch({ type: "TOGGLE_SEARCH_GROUNDING" })}
-                        className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                        aria-pressed={state.searchGrounding}
+                        className={`flex min-h-10 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                           state.searchGrounding
                             ? "bg-accent/15 text-accent border border-accent/25"
-                            : "text-text-secondary/60 border border-[var(--chrome-border)] hover:text-text-primary hover:border-[var(--chrome-border-strong)]"
+                            : "text-text-secondary/80 border border-[var(--chrome-border)] hover:text-text-primary hover:border-[var(--chrome-border-strong)]"
                         }`}
                       >
                         <Globe size={13} />
@@ -432,8 +447,9 @@ export default function MobilePromptSheet({
                   )}
                   <button
                     onClick={handleClearAll}
-                    className="ml-auto flex h-8 w-8 items-center justify-center rounded-xl border border-dashed border-red-500/25 text-red-500/60 hover:text-red-400 hover:border-red-400/40 transition-colors"
+                    className="ml-auto flex h-10 w-10 items-center justify-center rounded-xl border border-dashed border-red-500/30 text-red-400/80 hover:text-red-400 hover:border-red-400/50 transition-colors"
                     title="Clear prompt and images"
+                    aria-label="Clear prompt and images"
                   >
                     <Trash2 size={14} />
                   </button>
@@ -467,7 +483,7 @@ export default function MobilePromptSheet({
                 <button
                   onClick={handleSubmit}
                   disabled={!canGenerate}
-                  className="w-full flex items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-black transition-all hover:bg-accent-hover disabled:opacity-30 disabled:cursor-not-allowed"
+                  className="w-full flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-black transition-all hover:bg-accent-hover disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Sparkles size={15} />
                   Generate

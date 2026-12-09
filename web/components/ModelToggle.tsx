@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Check, ChevronRight } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import { MODELS, type ModelId } from "@/lib/types";
 
 // Google "G" logo mark as SVG
@@ -37,21 +38,17 @@ export default function ModelToggle() {
 
   const activeModel = MODELS.find((m) => m.id === state.selectedModel) ?? MODELS[0];
 
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node))
-        setOpen(false);
-    };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
-  }, []);
+  useDismissable(ref, open, () => setOpen(false));
 
   return (
     <div ref={ref} className="relative">
       {/* Trigger */}
       <button
         onClick={() => setOpen(!open)}
-        className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary hover:bg-white/[0.06]"
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-label={`Model: ${activeModel.label}`}
+        className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-text-secondary transition-colors hover:text-text-primary hover:bg-white/[0.06] max-sm:min-h-10"
       >
         <GoogleMark size={14} />
         <span className="text-text-primary">{activeModel.label}</span>
@@ -71,7 +68,7 @@ export default function ModelToggle() {
             transition={{ duration: 0.15 }}
             className="absolute bottom-full left-0 z-[60] mb-2 w-72 glass-heavy rounded-2xl py-2"
           >
-            <div className="px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-text-secondary/50">
+            <div className="px-4 py-2 text-[10px] font-semibold uppercase tracking-widest text-text-secondary/75">
               Models
             </div>
 
@@ -87,6 +84,7 @@ export default function ModelToggle() {
                     });
                     setOpen(false);
                   }}
+                  aria-pressed={isActive}
                   className={`flex w-full items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.05] ${
                     isActive ? "bg-white/[0.03]" : ""
                   }`}
@@ -112,7 +110,7 @@ export default function ModelToggle() {
                         </span>
                       )}
                     </div>
-                    <p className="mt-0.5 text-xs text-text-secondary/60">
+                    <p className="mt-0.5 text-xs text-text-secondary/80">
                       {model.description}
                     </p>
                   </div>

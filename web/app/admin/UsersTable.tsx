@@ -267,8 +267,10 @@ export function UsersTable() {
           <div className="divide-y divide-[var(--border)]">
             {active.map((user) => (
               <div key={user.id} className="flex flex-col">
-                <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
+                {/* On a phone the account details take the first line and the actions
+                    wrap to a second one, so 40px buttons never squeeze the name. */}
+                <div className="flex flex-wrap items-center justify-between px-4 sm:px-6 py-3 sm:py-4 gap-x-3 gap-y-2">
+                  <div className="flex items-center gap-3 min-w-0 max-sm:basis-full">
                     <div className="w-8 h-8 shrink-0 rounded-md bg-[var(--chrome-surface-hover)] flex items-center justify-center text-xs font-semibold text-text-secondary">
                       {user.username[0].toUpperCase()}
                     </div>
@@ -290,7 +292,7 @@ export function UsersTable() {
                       </div>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
+                  <div className="flex shrink-0 items-center gap-0.5 sm:gap-2 max-sm:w-full max-sm:justify-between">
                     <span className={`text-xs px-2 py-0.5 rounded-md font-medium ${
                       user.role === "admin"
                         ? "bg-accent/15 text-accent"
@@ -298,38 +300,40 @@ export function UsersTable() {
                     }`}>
                       {user.role}
                     </span>
-                    <button
-                      onClick={() => editingId === user.id ? cancelEdit() : startEdit(user)}
-                      title="Edit username or password"
-                      aria-label={`Edit ${user.username}`}
-                      className={`flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg transition-colors ${editingId === user.id ? "bg-accent/15 text-accent" : "hover:bg-[var(--chrome-surface-hover)] text-text-secondary/75 hover:text-text-primary"}`}
-                    >
-                      <Pencil size={14} />
-                    </button>
-                    <button
-                      onClick={() => toggleApproved(user)}
-                      title="Deactivate account"
-                      aria-label={`Deactivate ${user.username}`}
-                      className="flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg hover:bg-[var(--chrome-surface-hover)] text-text-secondary/80 hover:text-amber-400 transition-colors"
-                    >
-                      <UserCheck size={14} />
-                    </button>
-                    <button
-                      onClick={() => toggleRole(user)}
-                      title={user.role === "admin" ? "Demote to user" : "Promote to admin"}
-                      aria-label={user.role === "admin" ? `Demote ${user.username} to user` : `Promote ${user.username} to admin`}
-                      className="flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg hover:bg-[var(--chrome-surface-hover)] text-text-secondary/80 hover:text-text-primary transition-colors"
-                    >
-                      {user.role === "admin" ? <User size={14} /> : <ShieldCheck size={14} />}
-                    </button>
-                    <button
-                      onClick={() => deleteUser(user.id, user.username)}
-                      title="Delete user"
-                      aria-label={`Delete ${user.username}`}
-                      className="flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg hover:bg-red-500/20 text-text-secondary/80 hover:text-red-400 transition-colors"
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <div className="flex items-center gap-0.5 sm:gap-2">
+                      <button
+                        onClick={() => editingId === user.id ? cancelEdit() : startEdit(user)}
+                        title="Edit username or password"
+                        aria-label={`Edit ${user.username}`}
+                        className={`flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg transition-colors ${editingId === user.id ? "bg-accent/15 text-accent" : "hover:bg-[var(--chrome-surface-hover)] text-text-secondary/75 hover:text-text-primary"}`}
+                      >
+                        <Pencil size={14} />
+                      </button>
+                      <button
+                        onClick={() => toggleApproved(user)}
+                        title="Deactivate account"
+                        aria-label={`Deactivate ${user.username}`}
+                        className="flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg hover:bg-[var(--chrome-surface-hover)] text-text-secondary/80 hover:text-amber-400 transition-colors"
+                      >
+                        <UserCheck size={14} />
+                      </button>
+                      <button
+                        onClick={() => toggleRole(user)}
+                        title={user.role === "admin" ? "Demote to user" : "Promote to admin"}
+                        aria-label={user.role === "admin" ? `Demote ${user.username} to user` : `Promote ${user.username} to admin`}
+                        className="flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg hover:bg-[var(--chrome-surface-hover)] text-text-secondary/80 hover:text-text-primary transition-colors"
+                      >
+                        {user.role === "admin" ? <User size={14} /> : <ShieldCheck size={14} />}
+                      </button>
+                      <button
+                        onClick={() => deleteUser(user.id, user.username)}
+                        title="Delete user"
+                        aria-label={`Delete ${user.username}`}
+                        className="flex h-8 w-8 max-sm:h-10 max-sm:w-10 items-center justify-center rounded-lg hover:bg-red-500/20 text-text-secondary/80 hover:text-red-400 transition-colors"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
                   </div>
                 </div>
                 {tierEditingId === user.id && (

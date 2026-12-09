@@ -251,7 +251,7 @@ function ImageCard({ image, index, onPromptSelect, onRestore, onReference, isSel
         {onSelect && (
           <button
             onClick={(e) => { e.stopPropagation(); onSelect(image.id, !isSelected, e.shiftKey); }}
-            className={`absolute top-2 left-2 z-10 flex h-5 w-5 items-center justify-center rounded transition-all ${
+            className={`absolute top-2 left-2 z-10 flex h-5 w-5 max-sm:hidden items-center justify-center rounded transition-all ${
               isSelected
                 ? "opacity-100 bg-accent border-2 border-accent"
                 : "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 bg-black/40 border-2 border-white/60 backdrop-blur-sm"

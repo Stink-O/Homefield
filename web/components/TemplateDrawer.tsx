@@ -2,12 +2,13 @@
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronRight, Heart, User, Plus, ArrowLeft } from "lucide-react";
+import { X, ChevronDown, Heart, User, Plus, ArrowLeft } from "lucide-react";
 import { type UserTemplate } from "@/lib/storage";
 import {
   type TemplatePrompt,
   type TemplatesResponse,
   type CategoryKey,
+  CATEGORIES,
   SUBCATEGORY_LABELS,
   HAS_SUBCATEGORIES,
   loadFavoritesFromStorage,
@@ -313,22 +314,27 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
             {/* Header bar */}
             <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--chrome-border)] shrink-0">
               <div className="flex items-center gap-3">
+                {/* Phones: the category list is behind this button, so it names the
+                    current category instead of being a bare arrow. */}
                 <button
-                  className="sm:hidden flex items-center justify-center w-10 h-10 rounded-lg bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)] transition-colors text-text-secondary hover:text-text-primary"
+                  className="sm:hidden flex min-h-10 items-center gap-2 rounded-lg bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)] px-3 transition-colors text-text-secondary hover:text-text-primary"
                   onClick={() => setSidebarOpen((v) => !v)}
-                  aria-label="Toggle categories"
+                  aria-label="Choose category"
                   aria-expanded={sidebarOpen}
                 >
-                  <ChevronRight size={16} className={`transition-transform duration-200 ${sidebarOpen ? "rotate-90" : ""}`} />
+                  <span className="max-w-[9.5rem] truncate text-sm font-medium text-text-primary">
+                    {CATEGORIES.find((c) => c.value === category)?.label ?? "Categories"}
+                  </span>
+                  <ChevronDown size={14} className={`shrink-0 transition-transform duration-200 ${sidebarOpen ? "rotate-180" : ""}`} />
                 </button>
-                <h2 className="text-base font-semibold text-text-primary">
+                <h2 className={`text-base font-semibold text-text-primary ${showCreateForm ? "" : "max-sm:sr-only"}`}>
                   {showCreateForm ? "New Template" : "Prompt Templates"}
                 </h2>
                 {!showCreateForm && !isMineView && !isForYouView && displayedTotal > 0 && (
-                  <span className="text-xs text-text-secondary/80 font-medium">{displayedTotal.toLocaleString()} prompts</span>
+                  <span className="max-sm:hidden text-xs text-text-secondary/80 font-medium">{displayedTotal.toLocaleString()} prompts</span>
                 )}
                 {!showCreateForm && isMineView && userTemplates.length > 0 && (
-                  <span className="text-xs text-text-secondary/80 font-medium">{userTemplates.length} template{userTemplates.length !== 1 ? "s" : ""}</span>
+                  <span className="max-sm:hidden text-xs text-text-secondary/80 font-medium">{userTemplates.length} template{userTemplates.length !== 1 ? "s" : ""}</span>
                 )}
               </div>
               <div className="flex items-center gap-2">

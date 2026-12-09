@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Settings, BookOpen, LogOut, Lock, Globe, MoreVertical } from "lucide-react";
+import { Settings, BookOpen, LogOut, Lock, Globe, MoreVertical, Music, ShieldCheck, User } from "lucide-react";
 import { useState, useTransition, useRef, useEffect, useCallback } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { useApp } from "@/contexts/AppContext";
@@ -282,7 +282,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
                   onClick={() => setMobileMoreOpen(false)}
                   className="flex min-h-11 items-center gap-2.5 px-3 py-2.5 text-sm text-text-primary hover:bg-[var(--border)] transition-colors"
                 >
-                  Music
+                  <Music size={14} /> Music
                 </Link>
                 <button
                   role="menuitem"
@@ -298,6 +298,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
                     onClick={() => setMobileMoreOpen(false)}
                     className="flex min-h-11 items-center gap-2.5 px-3 py-2.5 text-sm text-amber-400 hover:bg-[var(--border)] transition-colors"
                   >
+                    <ShieldCheck size={14} />
                     <span className="flex-1">Admin</span>
                     {pendingCount > 0 && (
                       <span className="flex h-4 min-w-[16px] items-center justify-center rounded-md bg-amber-400 px-1 text-[9px] font-bold text-black leading-none shrink-0">
@@ -313,6 +314,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
                     onClick={() => setMobileMoreOpen(false)}
                     className="flex min-h-11 items-center gap-2.5 px-3 py-2.5 text-sm text-text-secondary hover:bg-[var(--border)] transition-colors"
                   >
+                    <User size={14} />
                     <span className="truncate">{username}</span>
                   </Link>
                 )}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { initialPlacement, layerLabels, layersToClient, parseStoredLayers } from "./layers";
+import { initialPlacement, layerLabels, layersToClient, parseStoredLayers, spreadCards } from "./layers";
 
 const stored = [
   { filePath: "storage/images/u/layers/g/layer-0.png", thumbnailPath: "storage/images/u/layers/g/layer-0.thumb.jpg", width: 100, height: 50, label: "Background" },
@@ -44,4 +44,34 @@ test("a cut-out keeps its size against the background and starts centred", () =>
   assert.equal(p.w, 0.25);
   assert.equal(p.x, 0.375);
   assert.equal(p.y, 0.25);
+});
+
+const canvas = { width: 1000, height: 1000 };
+const full = { x: 0, y: 0, w: 1 };
+
+test("spread: backdrops fan out in depth and cut-outs go to a row in front", () => {
+  const layers = [
+    { id: 0, width: 1000, height: 1000, place: full, visible: true },
+    { id: 1, width: 1000, height: 1000, place: full, visible: true },
+    { id: 2, width: 1000, height: 1000, place: full, visible: true },
+  ];
+  const trims = { 1: { x0: 0.1, y0: 0.2, x1: 0.2, y1: 0.4 }, 2: { x0: 0.5, y0: 0.5, x1: 0.7, y1: 0.9 } };
+  const cards = spreadCards(layers, trims, canvas);
+  assert.equal(cards[0].z, 0);                // the only backdrop is level with the canvas
+  assert.equal(cards[1].z, 2);                // cut-outs sit in front
+  assert.ok(cards[1].x < cards[2].x);         // left to right as they sit in the picture
+  assert.ok(cards[1].x < 0);                  // the row starts left of the canvas
+  assert.ok(Math.abs(cards[2].w / cards[2].h - (0.2 * 1000) / (0.4 * 1000)) < 1e-9); // trimmed shape kept
+});
+
+test("spread: hidden layers get no card, and a big layer stays a backdrop", () => {
+  const layers = [
+    { id: 0, width: 1000, height: 1000, place: full, visible: true },
+    { id: 1, width: 1000, height: 1000, place: full, visible: true },
+    { id: 2, width: 1000, height: 1000, place: full, visible: false },
+  ];
+  const cards = spreadCards(layers, {}, canvas);
+  assert.equal(cards[2], undefined);
+  assert.equal(cards[0].z, -1);
+  assert.equal(cards[1].z, 0);
 });

@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDown, ArrowUp, Box, Download, Eye, EyeOff, Layers, Square, Trash2, X } from "lucide-react";
 import { useApp } from "@/contexts/AppContext";
-import { initialPlacement } from "@/lib/layers";
+import { initialPlacement, spreadCards, type Crop } from "@/lib/layers";
 import { saveBlob, slug } from "@/lib/saveBlob";
 import type { GeneratedImageMeta } from "@/lib/types";
 import { AlphaMap, boxOf, renderComposite, type StudioLayer } from "./layerCanvas";
 
-const EXPLODE_STEP = 72; // px between layers in the exploded view
+const EXPLODE_STEP = 90; // px between layers in the spread-out view
 
 const action = "flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-xs font-medium text-text-primary hover:bg-[var(--chrome-surface-hover)] disabled:opacity-40";
 const tab = (on: boolean) =>
@@ -42,6 +42,8 @@ export default function LayerStudio({
   const [busy, setBusy] = useState<string | null>(null);
   const [notice, setNotice] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [hovered, setHovered] = useState<number | null>(null);
+  const [trims, setTrims] = useState<Record<number, Crop>>({});
 
   const areaRef = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
@@ -65,8 +67,19 @@ export default function LayerStudio({
   }, [canvasSize]);
 
   useEffect(() => {
-    source.forEach((l, id) => void alpha.current.add({ ...l, id, place: { x: 0, y: 0, w: 1 }, visible: true }));
+    let live = true;
+    source.forEach((l, id) => {
+      void alpha.current.add({ ...l, id, place: { x: 0, y: 0, w: 1 }, visible: true }).then((crop) => {
+        if (live) setTrims((prev) => ({ ...prev, [id]: crop }));
+      });
+    });
+    return () => { live = false; };
   }, [source]);
+
+  const cards = useMemo(() => spreadCards(layers, trims, canvasSize), [layers, trims, canvasSize]);
+  const named = layers.find((l) => l.id === (hovered ?? selected));
+  // Cut-outs sit in a row to the left of the canvas, so the canvas shifts right to make room.
+  const hasRow = Object.values(cards).some((c) => c.z > 0);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
@@ -170,7 +183,7 @@ export default function LayerStudio({
     height: fit.h,
     position: "relative",
     transformStyle: "preserve-3d",
-    transform: exploded ? "rotateX(58deg) rotateZ(-34deg) scale(0.78)" : "none",
+    transform: exploded ? `translateX(${hasRow ? 22 : 4}%) rotateY(-30deg) rotateX(4deg) scale(${hasRow ? 0.54 : 0.7})` : "none",
     transition: "transform 0.5s ease",
     touchAction: "none",
     cursor: exploded ? "default" : "grab",
@@ -192,34 +205,80 @@ export default function LayerStudio({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div ref={areaRef} className="flex h-[44dvh] shrink-0 items-center justify-center overflow-hidden lg:h-auto lg:flex-1" style={{ perspective: 1800 }}>
+        <div ref={areaRef} className="relative flex h-[44dvh] shrink-0 items-center justify-center overflow-hidden lg:h-auto lg:flex-1" style={{ perspective: 2200, perspectiveOrigin: "58% 42%" }}>
           <div ref={stageRef} className={exploded ? "" : "checkerboard"} style={stageStyle} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
-            {layers.map((l, order) => {
+            {layers.map((l) => {
               if (!l.visible) return null;
+              if (exploded) {
+                const card = cards[l.id];
+                if (!card) return null;
+                const { crop } = card;
+                const active = hovered === l.id || selected === l.id;
+                return (
+                  <div
+                    key={l.id}
+                    onPointerEnter={() => setHovered(l.id)}
+                    onPointerLeave={() => setHovered(null)}
+                    onClick={() => setSelected(l.id)}
+                    style={{
+                      position: "absolute",
+                      left: `${card.x * 100}%`,
+                      top: `${card.y * 100}%`,
+                      width: `${card.w * 100}%`,
+                      height: `${card.h * 100}%`,
+                      transform: `translateZ(${card.z * EXPLODE_STEP}px)`,
+                      borderRadius: 12,
+                      overflow: "hidden",
+                      border: "1px solid rgba(255,255,255,0.55)",
+                      boxShadow: "0 18px 40px rgba(0,0,0,0.45)",
+                      outline: active ? "2px dashed rgba(255,255,255,0.95)" : undefined,
+                      outlineOffset: 4,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <img
+                      src={l.url}
+                      alt={l.label}
+                      draggable={false}
+                      style={{
+                        position: "absolute",
+                        // The page's base styles cap images at their parent's width,
+                        // which would undo the trim.
+                        maxWidth: "none",
+                        width: `${100 / (crop.x1 - crop.x0)}%`,
+                        left: `${(-crop.x0 / (crop.x1 - crop.x0)) * 100}%`,
+                        top: `${(-crop.y0 / (crop.y1 - crop.y0)) * 100}%`,
+                        userSelect: "none",
+                      }}
+                    />
+                  </div>
+                );
+              }
               const box = boxOf(l, canvasSize);
-              const chosen = selected === l.id;
               return (
                 <img
                   key={l.id}
                   src={l.url}
                   alt={l.label}
                   draggable={false}
-                  onClick={exploded ? () => setSelected(l.id) : undefined}
                   style={{
                     position: "absolute",
                     left: `${box.x * 100}%`,
                     top: `${box.y * 100}%`,
                     width: `${box.w * 100}%`,
-                    transform: `translateZ(${exploded ? order * EXPLODE_STEP : 0}px)`,
-                    transition: "transform 0.5s ease",
-                    borderRadius: exploded ? 8 : 0,
-                    boxShadow: chosen ? "0 0 0 2px #a3e635" : exploded ? "0 0 0 1px rgba(255,255,255,0.5), 0 10px 30px rgba(0,0,0,0.5)" : undefined,
+                    boxShadow: selected === l.id ? "0 0 0 2px #a3e635" : undefined,
                     userSelect: "none",
                   }}
                 />
               );
             })}
           </div>
+          {exploded && named && (
+            <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white py-1.5 pl-3.5 pr-2 text-xs font-medium text-black shadow-lg">
+              {named.label}
+              <img src={named.thumbnailUrl} alt="" className="h-5 w-5 rounded-full bg-neutral-300 object-cover" />
+            </div>
+          )}
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col border-t border-[var(--chrome-border)] lg:w-80 lg:flex-none lg:border-l lg:border-t-0">

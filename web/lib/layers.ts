@@ -83,3 +83,90 @@ export function initialPlacement(layer: Size, canvas: Size, background: Size): P
   const h = (layer.height * scale) / canvas.height;
   return { x: (1 - w) / 2, y: (1 - h) / 2, w };
 }
+
+/** A region of a layer image, as fractions of it. */
+export interface Crop {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+export const FULL_CROP: Crop = { x0: 0, y0: 0, x1: 1, y1: 1 };
+
+/** A layer as drawn in the spread-out view: where, how big, how far back. */
+export interface Card {
+  /** Left, top, width and height as fractions of the canvas (may fall outside it). */
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** Depth in steps: negative is behind the canvas plane, positive in front. */
+  z: number;
+  /** The part of the layer image the card shows: its visible content, trimmed. */
+  crop: Crop;
+}
+
+interface SpreadLayer {
+  id: number;
+  width: number;
+  height: number;
+  place: Placement;
+  visible: boolean;
+}
+
+const PLANE_AREA = 0.4; // a layer whose content covers this much of the canvas is a backdrop
+const ROW_HEIGHT = 0.4; // tallest a cut-out card gets in the row
+const ROW_GAP = 0.05;
+const ROW_START = -0.66; // the row begins left of the canvas
+const ROW_SPAN = 0.95;
+
+/**
+ * Lays the layers out for the spread-out view, in the spirit of Google's
+ * demo. Backdrops stay where they are and fan out in depth. Cut-outs are
+ * trimmed to their visible content and set in a row in front and to the left,
+ * so each can be seen on its own.
+ */
+export function spreadCards(layers: SpreadLayer[], trims: Record<number, Crop>, canvas: Size): Record<number, Card> {
+  const cards: Record<number, Card> = {};
+  const planes: number[] = [];
+  const cutouts: { id: number; cx: number; w: number; h: number }[] = [];
+
+  for (const layer of layers) {
+    if (!layer.visible) continue;
+    const crop = trims[layer.id] ?? FULL_CROP;
+    const boxW = layer.place.w;
+    const boxH = (layer.place.w * canvas.width * layer.height) / layer.width / canvas.height;
+    const w = (crop.x1 - crop.x0) * boxW;
+    const h = (crop.y1 - crop.y0) * boxH;
+    const x = layer.place.x + crop.x0 * boxW;
+    const y = layer.place.y + crop.y0 * boxH;
+    if (layer.id === 0 || w * h >= PLANE_AREA) {
+      cards[layer.id] = { x, y, w, h, z: 0, crop };
+      planes.push(layer.id);
+    } else {
+      cutouts.push({ id: layer.id, cx: x + w / 2, w, h });
+      cards[layer.id] = { x, y, w, h, z: 0, crop };
+    }
+  }
+
+  // Planes: the first (bottom) layer is furthest back, the top plane is level with the canvas.
+  planes.forEach((id, i) => { cards[id].z = i - (planes.length - 1); });
+
+  // Cut-outs: left to right in the order they sit in the picture.
+  cutouts.sort((a, b) => a.cx - b.cx);
+  const scaled = cutouts.map((c) => {
+    const f = Math.min(1, ROW_HEIGHT / c.h);
+    return { id: c.id, w: c.w * f, h: c.h * f };
+  });
+  const natural = scaled.reduce((sum, c) => sum + c.w, 0) + ROW_GAP * Math.max(0, scaled.length - 1);
+  const fit = Math.min(1, ROW_SPAN / (natural || 1));
+  let cursor = ROW_START;
+  for (const c of scaled) {
+    const w = c.w * fit;
+    const h = c.h * fit;
+    cards[c.id] = { ...cards[c.id], x: cursor, y: 0.5 - h / 2, w, h, z: 2 };
+    cursor += w + ROW_GAP * fit;
+  }
+  return cards;
+}

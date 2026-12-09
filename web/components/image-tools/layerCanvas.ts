@@ -1,7 +1,7 @@
 // Canvas work for the layers screen: where a layer sits, whether a point lands
 // on something visible, and flattening the layers into one picture.
 
-import type { Placement } from "@/lib/layers";
+import { FULL_CROP, type Crop, type Placement } from "@/lib/layers";
 
 export interface StudioLayer {
   /** Stable id: the layer's position in the original split. */
@@ -36,11 +36,29 @@ export function loadImage(url: string): Promise<HTMLImageElement> {
   });
 }
 
+/** The smallest box holding every pixel that is not (almost) transparent. */
+function visibleBox(data: Uint8ClampedArray, width: number, height: number): Crop {
+  let x0 = width, y0 = height, x1 = -1, y1 = -1;
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      if (data[(y * width + x) * 4 + 3] > 16) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < 0) return FULL_CROP;
+  return { x0: x0 / width, y0: y0 / height, x1: (x1 + 1) / width, y1: (y1 + 1) / height };
+}
+
 /** Small copies of each layer's pixels, to ask "is anything visible here?". */
 export class AlphaMap {
   private maps = new Map<number, { data: Uint8ClampedArray; width: number; height: number }>();
 
-  async add(layer: StudioLayer) {
+  /** Remembers the layer's pixels and returns the box its visible content occupies. */
+  async add(layer: StudioLayer): Promise<Crop> {
     try {
       const img = await loadImage(layer.thumbnailUrl);
       const canvas = document.createElement("canvas");
@@ -48,9 +66,12 @@ export class AlphaMap {
       canvas.height = img.naturalHeight;
       const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
       ctx.drawImage(img, 0, 0);
-      this.maps.set(layer.id, { data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width, height: canvas.height });
+      const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      this.maps.set(layer.id, { data, width: canvas.width, height: canvas.height });
+      return visibleBox(data, canvas.width, canvas.height);
     } catch {
       // Not loaded: hit-testing falls back to the layer's box.
+      return FULL_CROP;
     }
   }
 

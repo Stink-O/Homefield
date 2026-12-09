@@ -84,6 +84,7 @@ export function useSheetKeyboard(open: boolean) {
     const vv = window.visualViewport;
     if (!vv) return;
     let settleTimer = 0;
+    let last = "";
     const update = () => {
       // Two keyboard signals: visual viewport shrinks under a fixed window
       // (overlay model), or the window itself shrinks well below the device
@@ -91,25 +92,40 @@ export function useSheetKeyboard(open: boolean) {
       const kbOpen =
         window.innerHeight - vv.height * vv.scale > 80 ||
         window.screen.height - window.innerHeight > window.screen.height * 0.4;
-      kbOpenRef.current = kbOpen;
-      setKb({
+      const next = {
         open: kbOpen,
         // Floor so a fractional viewport height can't leave a hairline gap
         // between the sheet and the keyboard.
         offset: Math.max(0, Math.floor(window.innerHeight - vv.height - vv.offsetTop)),
         viewportH: Math.floor(vv.height),
-      });
+      };
+      // Polling below calls this constantly; only a change should re-render or
+      // restart the settle timer (which remounts the scroll area).
+      const key = `${next.open}|${next.offset}|${next.viewportH}`;
+      if (key === last) return;
+      last = key;
+      kbOpenRef.current = kbOpen;
+      setKb(next);
       window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(() => setSettleTick((t) => t + 1), 350);
     };
     const raf = requestAnimationFrame(update);
     vv.addEventListener("resize", update);
     vv.addEventListener("scroll", update);
+    window.addEventListener("resize", update);
+    // iPhone browsers do not always announce the final adjustment after the
+    // keyboard opens (the page is scrolled to reveal the field, and no event
+    // follows). Reading `offsetTop` once, before that scroll, lifts the sheet
+    // too far and leaves it half off the top of the screen. Re-reading while
+    // the sheet is open corrects it.
+    const poll = window.setInterval(update, 120);
     return () => {
       cancelAnimationFrame(raf);
       window.clearTimeout(settleTimer);
+      window.clearInterval(poll);
       vv.removeEventListener("resize", update);
       vv.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
     };
   }, [open]);
 

@@ -52,9 +52,13 @@ test("SVG and layers send the image before the instruction", () => {
   assert.ok(svg.contents[0].parts[0].inlineData);
   assert.ok(svg.contents[0].parts[1].text);
 
-  const layers = buildGeminiBody({ prompt: "background, mug", aspectRatio: "1:1", images: [source], tool: { kind: "layers" } });
-  assert.match(layers.contents[0].parts[1].text ?? "", /background, mug/);
+  const layers = buildGeminiBody({ prompt: "table, teacup", aspectRatio: "1:1", images: [source], thinkingLevel: "MINIMAL", tool: { kind: "layers" } });
+  assert.match(layers.contents[0].parts[1].text ?? "", /table, teacup/);
+  assert.doesNotMatch(layers.contents[0].parts[1].text ?? "", /checkerboard|white background|solid background/i);
   assert.equal(layers.generationConfig.imageConfig?.task, undefined);
+  // Layers always think hard, whatever the prompt bar is set to.
+  assert.equal(layers.generationConfig.thinkingConfig?.thinkingLevel, "HIGH");
+  assert.equal(layers.generationConfig.imageConfig?.imageOutputOptions?.mimeType, "image/png");
 });
 
 test("tool requests never carry search grounding", () => {
@@ -71,13 +75,16 @@ test("no request includes a parameter the model rejects", () => {
 });
 
 test("reading a response skips thought images and separates the SVG", () => {
-  const { images, svg } = readImageParts([
+  const { images, svg, files, text } = readImageParts([
     { text: "here you go" },
+    { fileData: { fileUri: "gs://bucket/layer-2.png" } },
     { thought: true, inlineData: { mimeType: "image/png", data: "draft" } },
     { inlineData: { mimeType: "image/svg+xml", data: "vector" } },
     { inlineData: { mimeType: "image/png", data: "one" } },
     { inlineData: { mimeType: "image/png", data: "two" } },
   ]);
   assert.equal(svg, "vector");
+  assert.equal(files, 1);
+  assert.equal(text, "here you go");
   assert.deepEqual(images.map((i) => i.base64), ["one", "two"]);
 });

@@ -28,6 +28,8 @@ export interface GeminiImageInput {
 export interface GeminiPart {
   text?: string;
   inlineData?: { mimeType: string; data: string };
+  /** A result written to Cloud Storage, which this server has no way to read. */
+  fileData?: { mimeType?: string; fileUri: string };
   imageMetadata?: { referenceType: "BASE_IMAGE" | "MASK" };
   thought?: boolean;
 }
@@ -54,11 +56,10 @@ const inline = (img: AttachedImage): GeminiPart => ({
 
 const SVG_INSTRUCTION = "Convert this image into a layered SVG, keeping its composition and colours.";
 
-function layersInstruction(prompt: string): string {
-  const wanted = prompt.trim();
-  return wanted
-    ? `Separate this image into layers: ${wanted}. Return the background as one opaque image with the removed areas filled in, then each element as its own transparent PNG layer, bottom to top.`
-    : "Separate this image into layers. Return the background as one opaque image with the removed areas filled in, then each distinct subject as its own transparent PNG layer, bottom to top.";
+// Google's guidance: name the subjects, back to front, and keep words about the
+// backdrop (checkerboard, white background) out of the prompt.
+function layersInstruction(subjects: string): string {
+  return `Decompose this scene into separate raster layers in back-to-front order: one opaque inpainted background, then ${subjects.trim()}, each as its own transparent image.`;
 }
 
 // Tool requests share nothing with ordinary generation: no search, no forced
@@ -95,7 +96,12 @@ function buildToolBody(input: GeminiImageInput, tool: GeminiTool): GeminiBody {
     case "layers":
       return {
         contents: [{ role: "user", parts: [inline(source), { text: layersInstruction(input.prompt) }] }],
-        generationConfig: { responseModalities: ["TEXT", "IMAGE"], thinkingConfig, imageConfig: { imageSize } },
+        generationConfig: {
+          responseModalities: ["TEXT", "IMAGE"],
+          // Google recommends HIGH here for layers that line up.
+          thinkingConfig: { thinkingLevel: "HIGH" },
+          imageConfig: { imageSize, imageOutputOptions: { mimeType: "image/png" } },
+        },
       };
   }
 }
@@ -137,14 +143,26 @@ export interface GeminiImage {
  * Splits a response into its raster images and, for SVG layering, the SVG file.
  * Images the model drew while thinking are not results and are skipped.
  */
-export function readImageParts(parts: GeminiPart[] | undefined): { images: GeminiImage[]; svg?: string } {
+export function readImageParts(parts: GeminiPart[] | undefined): {
+  images: GeminiImage[];
+  svg?: string;
+  /** Results Google wrote to Cloud Storage instead of returning inline. */
+  files: number;
+  /** What the model said, for explaining a result that is not what was asked. */
+  text: string;
+} {
   const images: GeminiImage[] = [];
   let svg: string | undefined;
+  let files = 0;
+  const said: string[] = [];
   for (const part of parts ?? []) {
-    if (part.thought || !part.inlineData) continue;
+    if (part.thought) continue;
+    if (part.text) said.push(part.text);
+    if (part.fileData) files++;
+    if (!part.inlineData) continue;
     const { mimeType, data } = part.inlineData;
     if (mimeType === "image/svg+xml") svg ??= data;
     else images.push({ base64: data, mimeType });
   }
-  return { images, svg };
+  return { images, svg, files, text: said.join(" ").replace(/\s+/g, " ").trim() };
 }

@@ -144,13 +144,15 @@ export default function ImageToolsModal({
                 value={parts}
                 onChange={(e) => setParts(e.target.value)}
                 maxLength={500}
-                placeholder="Optional: background, mug, coffee bag"
+                placeholder="Back to front, e.g. table, teacup, lemons, notebook"
                 className={field}
               />
-              <button className={primary} onClick={() => onRun({ kind: "layers" }, parts.trim() || "background and each distinct subject")}>
+              <button className={primary} disabled={!parts.trim()} onClick={() => onRun({ kind: "layers" }, parts.trim())}>
                 Split into layers
               </button>
-              <p className="text-xs text-text-secondary/60">Each layer is saved as its own image, and Google bills each one as an image.</p>
+              <p className="text-xs text-text-secondary/60">
+                Name the objects to cut out, back to front. The background always comes first. Each layer is saved as its own image, and Google bills each one as an image.
+              </p>
             </div>
           )}
 

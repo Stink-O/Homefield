@@ -311,7 +311,25 @@ export async function callGemini(
   }
   const candidate = data.candidates?.[0];
   const responseParts = candidate?.content?.parts;
-  const { images, svg } = readImageParts(responseParts);
+  const { images, svg, files, text } = readImageParts(responseParts);
+  const said = text ? ` The model said: "${text.slice(0, 160)}"` : "";
+
+  // Google documents multi-layer results as Cloud Storage files. This server has
+  // no bucket to read them from, so say so instead of keeping a lone background.
+  if (input.tool?.kind === "layers" && (files > 0 || images.length < 2)) {
+    console.error("[HomeField] layer split returned", JSON.stringify({
+      inlineImages: images.length, fileParts: files,
+      partTypes: responseParts?.map((p) => Object.keys(p)), text: text.slice(0, 300),
+    }));
+    throw new Error(
+      files > 0
+        ? "Google returned the layers as Cloud Storage files, which HomeField cannot read yet, so nothing was saved."
+        : `Google returned only the background, with no separate layers.${said}`,
+    );
+  }
+  if (images.length === 0 && files > 0) {
+    throw new Error("Google returned the result as a Cloud Storage file, which HomeField cannot read yet.");
+  }
   if (images.length === 0) {
     // Diagnostic: log the full response so we can see what the API actually returned
     console.error("[HomeField] callGemini — no image in response. Full response:", JSON.stringify({

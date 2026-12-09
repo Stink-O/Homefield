@@ -7,6 +7,7 @@ import { Settings, BookOpen, LogOut, Lock, Globe, MoreVertical } from "lucide-re
 import { useState, useTransition, useRef, useEffect, useCallback } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { useApp } from "@/contexts/AppContext";
+import { useDismissable } from "@/lib/hooks/useDismissable";
 import WorkspaceMenu from "./header/WorkspaceMenu";
 import OriginFilterChip from "./header/OriginFilterChip";
 import type { RowHeightIndex } from "@/lib/types";
@@ -53,16 +54,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   const mobileMoreRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!mobileMoreOpen) return;
-    function handleClick(e: MouseEvent) {
-      if (mobileMoreRef.current && !mobileMoreRef.current.contains(e.target as Node)) {
-        setMobileMoreOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [mobileMoreOpen]);
+  useDismissable(mobileMoreRef, mobileMoreOpen, () => setMobileMoreOpen(false));
 
   return (
     <>
@@ -113,19 +105,23 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
           <div className="lg:hidden flex items-center rounded-lg border border-[var(--border)] overflow-hidden" suppressHydrationWarning>
             <Link
               href="/"
-              className={`flex items-center justify-center h-8 w-8 transition-all ${
-                !isSharedMode ? "bg-[var(--border)] text-text-primary" : "text-text-secondary/40 hover:text-text-secondary"
+              className={`flex items-center justify-center h-8 w-8 max-sm:h-10 max-sm:w-10 transition-all ${
+                !isSharedMode ? "bg-[var(--border)] text-text-primary" : "text-text-secondary/75 hover:text-text-secondary"
               }`}
               title="Private"
+              aria-label="Private gallery"
+              aria-current={!isSharedMode ? "page" : undefined}
             >
               <Lock size={13} />
             </Link>
             <Link
               href="/shared"
-              className={`flex items-center justify-center h-8 w-8 transition-all ${
-                isSharedMode ? "bg-amber-500/15 text-amber-500" : "text-text-secondary/40 hover:text-text-secondary"
+              className={`flex items-center justify-center h-8 w-8 max-sm:h-10 max-sm:w-10 transition-all ${
+                isSharedMode ? "bg-amber-500/15 text-amber-500" : "text-text-secondary/75 hover:text-text-secondary"
               }`}
               title="Shared"
+              aria-label="Shared gallery"
+              aria-current={isSharedMode ? "page" : undefined}
             >
               <Globe size={13} />
             </Link>
@@ -135,7 +131,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
           {onOpenTemplate && (
             <button
               onClick={onOpenTemplate}
-              className="sm:hidden relative flex items-center justify-center h-9 w-9 rounded-xl text-text-secondary transition-colors hover:text-text-primary"
+              className="sm:hidden relative flex items-center justify-center h-10 w-10 rounded-xl text-text-secondary transition-colors hover:text-text-primary"
               aria-label="Templates"
             >
               <BookOpen size={18} />
@@ -146,7 +142,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
           {onOpenTemplate && (
             <button
               onClick={onOpenTemplate}
-              className="hidden sm:flex lg:hidden items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium text-text-primary/80 transition-all duration-150 hover:text-text-primary hover:bg-[#a3e635]/8"
+              className="hidden sm:flex lg:hidden items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium text-text-primary/80 transition-all duration-150 hover:text-text-primary hover:bg-accent/8"
               style={{ border: "1px solid rgba(163,230,53,0.28)" }}
             >
               Templates
@@ -160,7 +156,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
               className={`flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                 !isSharedMode
                   ? "text-text-primary bg-[var(--border)]"
-                  : "text-text-secondary/60 hover:text-text-secondary"
+                  : "text-text-secondary/80 hover:text-text-secondary"
               }`}
             >
               <Lock size={11} />
@@ -171,7 +167,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
               className={`flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium transition-all duration-150 ${
                 isSharedMode
                   ? "text-amber-500 bg-amber-500/15"
-                  : "text-text-secondary/60 hover:text-text-secondary hover:bg-amber-500/5"
+                  : "text-text-secondary/80 hover:text-text-secondary hover:bg-amber-500/5"
               }`}
             >
               <Globe size={11} />
@@ -182,7 +178,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
                 <div className="w-px h-4 bg-[var(--border)] mx-1" />
                 <button
                   onClick={onOpenTemplate}
-                  className="flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium text-text-primary/80 transition-all duration-150 hover:text-text-primary hover:bg-[#a3e635]/8"
+                  className="flex items-center gap-2 rounded-lg px-4 py-1.5 text-sm font-medium text-text-primary/80 transition-all duration-150 hover:text-text-primary hover:bg-accent/8"
                   style={{ border: "1px solid rgba(163,230,53,0.28)" }}
                 >
                   Templates
@@ -193,7 +189,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
               <div className="w-px h-4 bg-[var(--border)] mx-1" />
               <Link
                 href="/music"
-                className="flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium text-text-secondary/60 transition-all duration-150 hover:text-text-secondary"
+                className="flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-medium text-text-secondary/80 transition-all duration-150 hover:text-text-secondary"
               >
                 Music
               </Link>
@@ -216,6 +212,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
             onChange={handleSliderChange}
             className="gallery-slider w-24 hidden lg:block"
             title="Gallery size"
+            aria-label="Gallery size"
           />
 
           {/* User pill + sign-out — xl+ only */}
@@ -237,15 +234,16 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
               )}
               <Link
                 href="/account"
-                className="text-sm font-medium text-text-secondary/80 hover:text-text-primary transition-colors max-w-[120px] truncate"
+                className="text-sm font-medium text-text-secondary/92 hover:text-text-primary transition-colors max-w-[120px] truncate"
                 title="Account settings"
               >
                 {username}
               </Link>
               <button
                 onClick={() => signOut({ callbackUrl: "/login" })}
-                className="flex h-8 w-8 items-center justify-center rounded-xl text-text-secondary/60 transition-colors hover:text-red-400 hover:bg-red-500/8"
+                className="flex h-8 w-8 items-center justify-center rounded-xl text-text-secondary/80 transition-colors hover:text-red-400 hover:bg-red-500/8"
                 title="Sign out"
+                aria-label="Sign out"
               >
                 <LogOut size={15} />
               </button>
@@ -258,6 +256,8 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
             transition={{ duration: 0.3 }}
             onClick={() => dispatch({ type: "TOGGLE_SETTINGS" })}
             className="hidden sm:flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl text-text-secondary transition-colors hover:text-text-primary"
+            title="Settings"
+            aria-label="Settings"
           >
             <Settings size={20} />
           </motion.button>
@@ -266,31 +266,37 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
           <div className="xl:hidden relative" ref={mobileMoreRef}>
             <button
               onClick={() => setMobileMoreOpen((v) => !v)}
-              className={`flex h-9 w-9 items-center justify-center rounded-xl transition-colors ${mobileMoreOpen ? "bg-[var(--border)] text-text-primary" : "text-text-secondary hover:text-text-primary"}`}
+              className={`flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-xl transition-colors ${mobileMoreOpen ? "bg-[var(--border)] text-text-primary" : "text-text-secondary hover:text-text-primary"}`}
               title="More"
+              aria-label="More"
+              aria-haspopup="menu"
+              aria-expanded={mobileMoreOpen}
             >
               <MoreVertical size={18} />
             </button>
             {mobileMoreOpen && (
-              <div className="absolute right-0 top-full mt-1 z-[200] w-52 rounded-xl border border-[var(--border)] bg-surface-elevated shadow-xl py-1">
+              <div role="menu" className="absolute right-0 top-full mt-1 z-[200] w-56 rounded-xl border border-[var(--border)] bg-surface-elevated shadow-xl py-1">
                 <Link
                   href="/music"
+                  role="menuitem"
                   onClick={() => setMobileMoreOpen(false)}
-                  className="flex items-center gap-2.5 px-3 py-2.5 text-sm text-text-primary hover:bg-[var(--border)] transition-colors"
+                  className="flex min-h-11 items-center gap-2.5 px-3 py-2.5 text-sm text-text-primary hover:bg-[var(--border)] transition-colors"
                 >
                   Music
                 </Link>
                 <button
+                  role="menuitem"
                   onClick={() => { dispatch({ type: "TOGGLE_SETTINGS" }); setMobileMoreOpen(false); }}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-text-primary hover:bg-[var(--border)] transition-colors"
+                  className="w-full flex min-h-11 items-center gap-2.5 px-3 py-2.5 text-sm text-text-primary hover:bg-[var(--border)] transition-colors"
                 >
                   <Settings size={14} /> Settings
                 </button>
                 {userRole === "admin" && (
                   <Link
                     href="/admin"
+                    role="menuitem"
                     onClick={() => setMobileMoreOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2.5 text-sm text-amber-400 hover:bg-[var(--border)] transition-colors"
+                    className="flex min-h-11 items-center gap-2.5 px-3 py-2.5 text-sm text-amber-400 hover:bg-[var(--border)] transition-colors"
                   >
                     <span className="flex-1">Admin</span>
                     {pendingCount > 0 && (
@@ -303,16 +309,18 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
                 {username && (
                   <Link
                     href="/account"
+                    role="menuitem"
                     onClick={() => setMobileMoreOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2.5 text-sm text-text-secondary hover:bg-[var(--border)] transition-colors"
+                    className="flex min-h-11 items-center gap-2.5 px-3 py-2.5 text-sm text-text-secondary hover:bg-[var(--border)] transition-colors"
                   >
                     <span className="truncate">{username}</span>
                   </Link>
                 )}
                 <div className="border-t border-[var(--border)] my-1" />
                 <button
+                  role="menuitem"
                   onClick={() => signOut({ callbackUrl: "/login" })}
-                  className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-red-400 hover:bg-[var(--border)] transition-colors"
+                  className="w-full flex min-h-11 items-center gap-2.5 px-3 py-2.5 text-sm text-red-400 hover:bg-[var(--border)] transition-colors"
                 >
                   <LogOut size={14} /> Sign out
                 </button>

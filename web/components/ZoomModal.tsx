@@ -300,7 +300,7 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
               cursor: !isZoomed ? "default" : isDragging ? "grabbing" : "grab",
               maxHeight: "100%",
               maxWidth: "100%",
-              borderRadius: "8px",
+              borderRadius: "3px",
               objectFit: "contain",
               userSelect: "none",
             }}
@@ -308,7 +308,7 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
         )}
         <button
           onClick={(e) => { e.stopPropagation(); onClose(); }}
-          className="absolute top-2 right-2 sm:top-4 sm:right-4 z-10 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-full bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
+          className="absolute top-2 right-2 sm:top-4 sm:right-4 z-10 flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-md bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
           title="Close"
         >
           <X size={14} />
@@ -317,7 +317,7 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
         {onPrev && (
           <button
             onClick={(e) => { e.stopPropagation(); onPrev(); }}
-            className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
+            className="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-md bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
             title="Previous image"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -329,7 +329,7 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
         {onNext && (
           <button
             onClick={(e) => { e.stopPropagation(); onNext(); }}
-            className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-full bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
+            className="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-md bg-white/10 text-white/70 hover:bg-white/20 hover:text-white transition-colors"
             title="Next image"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

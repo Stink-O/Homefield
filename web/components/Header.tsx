@@ -108,7 +108,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
           {isSharedMode && (
             <div className="ml-2 flex items-center gap-2 rounded-lg px-2.5 py-1.5 sm:px-3 bg-amber-500/12 border border-amber-500/25">
               <span
-                className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0"
+                className="w-1.5 h-1.5 rounded-sm bg-amber-500 shrink-0"
                 style={{ animation: "liveDot 2.4s ease-in-out infinite" }}
               />
               <span className="text-sm font-medium text-amber-500 hidden sm:inline">Shared Space</span>
@@ -242,7 +242,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
                 >
                   Admin
                   {pendingCount > 0 && (
-                    <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[9px] font-bold text-black leading-none shrink-0">
+                    <span className="flex h-4 min-w-[16px] items-center justify-center rounded-md bg-amber-400 px-1 text-[9px] font-bold text-black leading-none shrink-0">
                       {pendingCount > 9 ? "9+" : pendingCount}
                     </span>
                   )}
@@ -283,7 +283,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
               title="More"
             >
               {pendingCount > 0 && (
-                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-400" />
+                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-sm bg-amber-400" />
               )}
               <MoreVertical size={18} />
             </button>
@@ -310,7 +310,7 @@ export default function Header({ onOpenTemplate, isSharedMode }: HeaderProps) {
                   >
                     <span className="flex-1">Admin</span>
                     {pendingCount > 0 && (
-                      <span className="flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-400 px-1 text-[9px] font-bold text-black leading-none shrink-0">
+                      <span className="flex h-4 min-w-[16px] items-center justify-center rounded-md bg-amber-400 px-1 text-[9px] font-bold text-black leading-none shrink-0">
                         {pendingCount > 9 ? "9+" : pendingCount}
                       </span>
                     )}

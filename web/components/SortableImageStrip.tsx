@@ -103,7 +103,7 @@ function SortableItem({ img, index, onRemove, onPreview, variant }: SortableItem
       <button
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => { e.stopPropagation(); onRemove(index); }}
-        className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-black/70 text-white/80 hover:bg-black transition-colors"
+        className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-sm bg-black/70 text-white/80 hover:bg-black transition-colors"
         title="Remove image"
       >
         <X size={9} />

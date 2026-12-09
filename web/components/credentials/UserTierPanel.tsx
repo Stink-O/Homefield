@@ -86,7 +86,7 @@ export default function UserTierPanel({ userId, username, access, hasOwnKey, onS
                 <span className="flex items-center gap-2">
                   <span className="text-sm font-medium text-text-primary">{meta.label}</span>
                   {tier === access && (
-                    <span className="rounded-full bg-[var(--chrome-surface-hover)] px-2 py-0.5 text-[10px] uppercase tracking-wider text-text-secondary/60">
+                    <span className="rounded-md bg-[var(--chrome-surface-hover)] px-2 py-0.5 text-[10px] uppercase tracking-wider text-text-secondary/60">
                       current
                     </span>
                   )}

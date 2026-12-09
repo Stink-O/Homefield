@@ -178,7 +178,7 @@ export function UsersTable() {
             {pending.map((user) => (
               <div key={user.id} className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 gap-3">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 shrink-0 rounded-full bg-amber-500/15 border border-amber-500/20 flex items-center justify-center text-sm font-semibold text-amber-300">
+                  <div className="w-9 h-9 shrink-0 rounded-md bg-amber-500/15 border border-amber-500/20 flex items-center justify-center text-sm font-semibold text-amber-300">
                     {user.username[0].toUpperCase()}
                   </div>
                   <div className="min-w-0">
@@ -264,7 +264,7 @@ export function UsersTable() {
               <div key={user.id} className="flex flex-col">
                 <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-8 h-8 shrink-0 rounded-full bg-[var(--chrome-surface-hover)] flex items-center justify-center text-xs font-semibold text-text-secondary">
+                    <div className="w-8 h-8 shrink-0 rounded-md bg-[var(--chrome-surface-hover)] flex items-center justify-center text-xs font-semibold text-text-secondary">
                       {user.username[0].toUpperCase()}
                     </div>
                     <div className="min-w-0">
@@ -286,7 +286,7 @@ export function UsersTable() {
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
-                    <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
+                    <span className={`text-xs px-2 py-0.5 rounded-md font-medium ${
                       user.role === "admin"
                         ? "bg-[#a3e635]/15 text-[#a3e635]"
                         : "bg-[var(--chrome-surface-hover)] text-text-secondary/60"

@@ -231,14 +231,14 @@ export default function MusicPage() {
           style={{ flexShrink: 0, height: 56, background: "var(--surface)", borderBottom: "1px solid var(--border)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", zIndex: 50 }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <Image src="/logo-header.png" alt="HomeField" width={36} height={36} style={{ borderRadius: 8, width: 36, height: 36, objectFit: "cover", flexShrink: 0 }} />
+            <Image src="/logo-header.png" alt="HomeField" width={36} height={36} style={{ borderRadius: 3, width: 36, height: 36, objectFit: "cover", flexShrink: 0 }} />
             {!isMobile && <span style={{ fontSize: 18, fontWeight: 700, letterSpacing: "-0.025em", color: "var(--text-primary)" }}>HomeField</span>}
             <span style={{ fontSize: isMobile ? 10 : 11, fontWeight: 500, textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--text-secondary)" }}>Music Studio</span>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: isMobile ? 2 : 6 }}>
             <Link href="/"
-              style={{ display: "flex", alignItems: "center", gap: 5, borderRadius: 8, padding: isMobile ? "6px 8px" : "6px 14px", fontSize: 13, fontWeight: 500, color: "rgba(113,113,122,0.6)", textDecoration: "none", transition: "color 0.15s" }}
+              style={{ display: "flex", alignItems: "center", gap: 5, borderRadius: 3, padding: isMobile ? "6px 8px" : "6px 14px", fontSize: 13, fontWeight: 500, color: "rgba(113,113,122,0.6)", textDecoration: "none", transition: "color 0.15s" }}
               onMouseEnter={e => (e.currentTarget.style.color = "var(--text-secondary)")}
               onMouseLeave={e => (e.currentTarget.style.color = "rgba(113,113,122,0.6)")}
             >
@@ -246,13 +246,13 @@ export default function MusicPage() {
             </Link>
 
             {username && (
-              <div style={{ width: 28, height: 28, borderRadius: "50%", background: "rgba(163,230,53,0.12)", border: "1px solid rgba(163,230,53,0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: "#a3e635", flexShrink: 0, userSelect: "none" }}>
+              <div style={{ width: 28, height: 28, borderRadius: 2, background: "rgba(163,230,53,0.12)", border: "1px solid rgba(163,230,53,0.2)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 11, fontWeight: 700, color: "#a3e635", flexShrink: 0, userSelect: "none" }}>
                 {username[0].toUpperCase()}
               </div>
             )}
 
             <Link href="/account"
-              style={{ display: "flex", alignItems: "center", padding: 7, borderRadius: 7, color: "#52525b", textDecoration: "none", transition: "color 0.15s" }}
+              style={{ display: "flex", alignItems: "center", padding: 7, borderRadius: 3, color: "#52525b", textDecoration: "none", transition: "color 0.15s" }}
               onMouseEnter={e => (e.currentTarget.style.color = "#a1a1aa")}
               onMouseLeave={e => (e.currentTarget.style.color = "#52525b")}
             >
@@ -261,7 +261,7 @@ export default function MusicPage() {
 
             {userRole === "admin" && !isMobile && (
               <Link href="/admin"
-                style={{ fontSize: 11, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.1em", padding: "4px 10px", borderRadius: 6, background: "rgba(251,191,36,0.1)", border: "1px solid rgba(251,191,36,0.2)", color: "#fbbf24", textDecoration: "none", transition: "all 0.15s" }}
+                style={{ fontSize: 11, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.1em", padding: "4px 10px", borderRadius: 3, background: "rgba(251,191,36,0.1)", border: "1px solid rgba(251,191,36,0.2)", color: "#fbbf24", textDecoration: "none", transition: "all 0.15s" }}
                 onMouseEnter={e => { e.currentTarget.style.background = "rgba(251,191,36,0.18)"; }}
                 onMouseLeave={e => { e.currentTarget.style.background = "rgba(251,191,36,0.1)"; }}
               >
@@ -372,10 +372,10 @@ export default function MusicPage() {
               style={{ position: "relative", maxWidth: "min(720px, 90vw)", maxHeight: "80vh" }}
             >
               { }
-              <img src={attachedImage.preview} alt="Reference image" style={{ display: "block", maxWidth: "100%", maxHeight: "80vh", objectFit: "contain", borderRadius: 12, border: "1px solid rgba(255,255,255,0.1)" }} />
+              <img src={attachedImage.preview} alt="Reference image" style={{ display: "block", maxWidth: "100%", maxHeight: "80vh", objectFit: "contain", borderRadius: 4, border: "1px solid rgba(255,255,255,0.1)" }} />
               <button
                 onClick={() => setImagePreviewOpen(false)}
-                style={{ position: "absolute", top: -12, right: -12, width: 32, height: 32, borderRadius: "50%", background: "rgba(20,20,20,0.95)", border: "1px solid rgba(255,255,255,0.1)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#71717a", transition: "color 0.15s" }}
+                style={{ position: "absolute", top: -12, right: -12, width: 32, height: 32, borderRadius: 2, background: "rgba(20,20,20,0.95)", border: "1px solid rgba(255,255,255,0.1)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: "#71717a", transition: "color 0.15s" }}
                 onMouseEnter={e => (e.currentTarget.style.color = "#f5f5f5")}
                 onMouseLeave={e => (e.currentTarget.style.color = "#71717a")}
               >

@@ -324,10 +324,10 @@ export default function MobilePromptSheet({
               {/* Drag handle + close share one row so the sheet stays short
                   when the keyboard shrinks it (#7) */}
               <div className="relative flex items-center justify-end px-4 pt-2 pb-1">
-                <div className="absolute left-1/2 top-3 -translate-x-1/2 w-10 h-1 rounded-full" style={{ background: "var(--chrome-handle)" }} />
+                <div className="absolute left-1/2 top-3 -translate-x-1/2 w-10 h-1 rounded-sm" style={{ background: "var(--chrome-handle)" }} />
                 <button
                   onClick={() => setOpen(false)}
-                  className="flex h-7 w-7 items-center justify-center rounded-full text-text-secondary/60 hover:text-text-primary transition-colors bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)]"
+                  className="flex h-7 w-7 items-center justify-center rounded-md text-text-secondary/60 hover:text-text-primary transition-colors bg-[var(--chrome-surface)] hover:bg-[var(--chrome-surface-hover)]"
                 >
                   <X size={14} />
                 </button>

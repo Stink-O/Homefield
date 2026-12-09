@@ -161,7 +161,7 @@ export default function AgentSetupFlow({ onClose }: { onClose: () => void }) {
           {Array.from({ length: TOTAL_STEPS }, (_, i) => (
             <span
               key={i}
-              className={`h-0.5 flex-1 rounded-full transition-colors ${
+              className={`h-0.5 flex-1 rounded-sm transition-colors ${
                 i < step ? "bg-accent" : "bg-[var(--border)]"
               }`}
             />

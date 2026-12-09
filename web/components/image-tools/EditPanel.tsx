@@ -10,7 +10,7 @@ type Picker = "colour" | "material" | "font" | "text" | "move" | null;
 
 const field = "w-full rounded-lg border border-[var(--chrome-border)] bg-[var(--chrome-surface)] px-3 py-2 text-base text-text-primary outline-none placeholder-text-secondary/40 sm:text-sm";
 const chip = (on: boolean) =>
-  `flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${on ? "border-accent/50 bg-accent/15 text-accent" : "border-white/10 bg-white/[0.04] text-text-primary hover:bg-white/[0.09]"}`;
+  `flex shrink-0 items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${on ? "border-accent/50 bg-accent/15 text-accent" : "border-white/10 bg-white/[0.04] text-text-primary hover:bg-white/[0.09]"}`;
 const mini = "rounded-lg border border-[var(--chrome-border)] px-3 py-1.5 text-xs text-text-secondary hover:text-text-primary disabled:opacity-30";
 
 const MODES: { id: SelectMode; label: string; Icon: typeof Brush }[] = [
@@ -95,9 +95,9 @@ export default function EditPanel({
 
   return (
     <div className="space-y-3">
-      <div className="flex rounded-full bg-white/[0.06] p-1 ring-1 ring-white/[0.06]">
+      <div className="flex rounded-lg bg-white/[0.06] p-1 ring-1 ring-white/[0.06]">
         {MODES.map(({ id, label, Icon }) => (
-          <button key={id} onClick={() => chooseMode(id)} className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 text-xs font-medium transition-colors ${mode === id ? "bg-white/15 text-white" : "text-text-secondary hover:text-text-primary"}`}>
+          <button key={id} onClick={() => chooseMode(id)} className={`flex flex-1 items-center justify-center gap-1.5 rounded-md py-1.5 text-xs font-medium transition-colors ${mode === id ? "bg-white/15 text-white" : "text-text-secondary hover:text-text-primary"}`}>
             <Icon size={13} /> {label}
           </button>
         ))}
@@ -147,7 +147,7 @@ export default function EditPanel({
           {picker === "colour" && (
             <div className="flex flex-wrap items-center gap-2">
               {COLOURS.map((c) => (
-                <button key={c.hex} title={c.name} aria-label={c.name} onClick={() => setAction({ kind: "colour", value: c.hex })} className={`h-7 w-7 rounded-full ring-2 ring-offset-2 ring-offset-[var(--surface)] ${action?.kind === "colour" && action.value === c.hex ? "ring-accent" : "ring-white/15"}`} style={{ background: c.hex }} />
+                <button key={c.hex} title={c.name} aria-label={c.name} onClick={() => setAction({ kind: "colour", value: c.hex })} className={`h-7 w-7 rounded-md ring-2 ring-offset-2 ring-offset-[var(--surface)] ${action?.kind === "colour" && action.value === c.hex ? "ring-accent" : "ring-white/15"}`} style={{ background: c.hex }} />
               ))}
               <label className="flex items-center gap-1.5 text-xs text-text-secondary">
                 Other <input type="color" aria-label="Other colour" onChange={(e) => setAction({ kind: "colour", value: e.target.value })} className="h-7 w-9 cursor-pointer rounded border-0 bg-transparent p-0" />

@@ -35,7 +35,7 @@ function OscWave() {
         <div key={i} style={{
           width: 3, height: h * 60,
           background: "linear-gradient(to top, #a3e635, rgba(163,230,53,0.45))",
-          borderRadius: 2, transformOrigin: "center",
+          borderRadius: 1, transformOrigin: "center",
           boxShadow: "0 0 7px rgba(163,230,53,0.45)",
           animation: `oscPulse ${0.32 + (i % 9) * 0.048}s ease-in-out ${i * 0.018}s infinite alternate`,
         }} />
@@ -56,7 +56,7 @@ function TooltipPill({ label, hint, value, onToggle }: {
       <button onClick={onToggle} style={{
         background: value ? "rgba(163,230,53,0.12)" : "rgba(255,255,255,0.04)",
         border: value ? "1px solid rgba(163,230,53,0.25)" : "1px solid rgba(255,255,255,0.08)",
-        borderRadius: 6, padding: "4px 10px", cursor: "pointer",
+        borderRadius: 3, padding: "4px 10px", cursor: "pointer",
         color: value ? "#a3e635" : "#71717a",
         fontSize: 11, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.1em",
         transition: "all 0.15s",
@@ -69,7 +69,7 @@ function TooltipPill({ label, hint, value, onToggle }: {
           transform: "translateX(-50%)",
           background: "rgba(8,8,8,0.97)",
           border: "1px solid rgba(255,255,255,0.1)",
-          borderRadius: 6, padding: "5px 10px",
+          borderRadius: 3, padding: "5px 10px",
           fontSize: 11, color: "#a1a1aa", fontFamily: "var(--font-jetbrains-mono, monospace)",
           whiteSpace: "nowrap", pointerEvents: "none", zIndex: 200,
           boxShadow: "0 4px 16px rgba(0,0,0,0.6)",
@@ -154,23 +154,23 @@ export default function MusicComposePanel({
         </span>
 
         {/* Tier toggle (Standard = clip, PRO = pro) */}
-        <div style={{ display: "flex", gap: 2, padding: 2, background: "rgba(0,0,0,0.3)", borderRadius: 8, border: "1px solid rgba(255,255,255,0.08)" }}>
+        <div style={{ display: "flex", gap: 2, padding: 2, background: "rgba(0,0,0,0.3)", borderRadius: 3, border: "1px solid rgba(255,255,255,0.08)" }}>
           {([
             { id: "lyria-3-clip-preview" as ModelId, label: "Lyria 3 Clip" },
             { id: "lyria-3-pro-preview"  as ModelId, label: "Lyria 3 Pro" },
           ] as const).map(m => (
             <button key={m.id} onClick={() => setSelectedModel(m.id)}
-              style={{ position: "relative", border: "none", background: "none", cursor: "pointer", padding: "5px 13px", borderRadius: 6, display: "flex", alignItems: "center", gap: 5 }}
+              style={{ position: "relative", border: "none", background: "none", cursor: "pointer", padding: "5px 13px", borderRadius: 3, display: "flex", alignItems: "center", gap: 5 }}
             >
               {selectedModel === m.id && (
                 <motion.div layoutId="model-pill"
-                  style={{ position: "absolute", inset: 0, background: "rgba(163,230,53,0.09)", borderRadius: 6, border: "1px solid rgba(163,230,53,0.18)" }}
+                  style={{ position: "absolute", inset: 0, background: "rgba(163,230,53,0.09)", borderRadius: 3, border: "1px solid rgba(163,230,53,0.18)" }}
                   transition={{ type: "spring", bounce: 0.12, duration: 0.38 }}
                 />
               )}
               <span style={{ position: "relative", display: "flex", alignItems: "center", gap: 5 }}>
                 {selectedModel === m.id && (
-                  <span style={{ width: 5, height: 5, borderRadius: "50%", background: "#a3e635", display: "inline-block", boxShadow: "0 0 7px rgba(163,230,53,0.9)", flexShrink: 0 }} />
+                  <span style={{ width: 5, height: 5, borderRadius: 1, background: "#a3e635", display: "inline-block", boxShadow: "0 0 7px rgba(163,230,53,0.9)", flexShrink: 0 }} />
                 )}
                 <span style={{ fontSize: 12, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.1em", color: selectedModel === m.id ? "#a3e635" : "#71717a", transition: "color 0.15s" }}>{m.label}</span>
               </span>
@@ -193,7 +193,7 @@ export default function MusicComposePanel({
                   style={{
                     background: active ? "rgba(163,230,53,0.12)" : "rgba(255,255,255,0.04)",
                     border: active ? "1px solid rgba(163,230,53,0.3)" : "1px solid rgba(255,255,255,0.08)",
-                    borderRadius: 7, padding: "6px 14px", cursor: disabled ? "not-allowed" : "pointer",
+                    borderRadius: 3, padding: "6px 14px", cursor: disabled ? "not-allowed" : "pointer",
                     display: "flex", alignItems: "center", gap: 6, flexShrink: 0,
                     transition: "all 0.15s", opacity: disabled ? 0.3 : 1,
                   }}
@@ -228,7 +228,7 @@ export default function MusicComposePanel({
               <button key={chip} onClick={() => appendChip(chip)}
                 style={{
                   background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)",
-                  borderRadius: 6, padding: "6px 12px", cursor: "pointer", flexShrink: 0,
+                  borderRadius: 3, padding: "6px 12px", cursor: "pointer", flexShrink: 0,
                   fontSize: 11, fontFamily: "var(--font-jetbrains-mono, monospace)",
                   color: "#71717a", letterSpacing: "0.06em", transition: "all 0.14s", whiteSpace: "nowrap",
                 }}
@@ -264,7 +264,7 @@ export default function MusicComposePanel({
                     style={{
                       background: active ? "rgba(163,230,53,0.12)" : "rgba(255,255,255,0.04)",
                       border: active ? "1px solid rgba(163,230,53,0.3)" : "1px solid rgba(255,255,255,0.08)",
-                      borderRadius: 7, padding: "7px 4px",
+                      borderRadius: 3, padding: "7px 4px",
                       cursor: disabled ? "not-allowed" : "pointer",
                       display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
                       transition: "all 0.15s",
@@ -315,7 +315,7 @@ export default function MusicComposePanel({
                 <button key={chip} onClick={() => appendChip(chip)}
                   style={{
                     background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)",
-                    borderRadius: 6, padding: "6px 10px", cursor: "pointer", textAlign: "left",
+                    borderRadius: 3, padding: "6px 10px", cursor: "pointer", textAlign: "left",
                     fontSize: 11, fontFamily: "var(--font-jetbrains-mono, monospace)",
                     color: "#71717a", letterSpacing: "0.06em", transition: "all 0.14s",
                   }}
@@ -348,20 +348,20 @@ export default function MusicComposePanel({
               {/* Mode */}
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 <span style={{ fontSize: 11, letterSpacing: "0.16em", color: "#71717a", fontFamily: "var(--font-jetbrains-mono, monospace)", textTransform: "uppercase" }}>Mode</span>
-                <div style={{ display: "flex", gap: 2, padding: 2, background: "rgba(0,0,0,0.3)", borderRadius: 8, border: "1px solid rgba(255,255,255,0.08)", alignSelf: "flex-start" }}>
+                <div style={{ display: "flex", gap: 2, padding: 2, background: "rgba(0,0,0,0.3)", borderRadius: 3, border: "1px solid rgba(255,255,255,0.08)", alignSelf: "flex-start" }}>
                   {[{ label: "Vocal", value: false }, { label: "Instrumental", value: true }].map(opt => (
                     <button key={opt.label} onClick={() => setInstrumentalMode(opt.value)}
-                      style={{ position: "relative", border: "none", background: "none", cursor: "pointer", padding: "5px 13px", borderRadius: 6, display: "flex", alignItems: "center", gap: 6 }}
+                      style={{ position: "relative", border: "none", background: "none", cursor: "pointer", padding: "5px 13px", borderRadius: 3, display: "flex", alignItems: "center", gap: 6 }}
                     >
                       {instrumentalMode === opt.value && (
                         <motion.div layoutId="mode-pill"
-                          style={{ position: "absolute", inset: 0, background: "rgba(163,230,53,0.09)", borderRadius: 6, border: "1px solid rgba(163,230,53,0.18)" }}
+                          style={{ position: "absolute", inset: 0, background: "rgba(163,230,53,0.09)", borderRadius: 3, border: "1px solid rgba(163,230,53,0.18)" }}
                           transition={{ type: "spring", bounce: 0.12, duration: 0.38 }}
                         />
                       )}
                       <span style={{ position: "relative", fontSize: 12, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.1em", color: instrumentalMode === opt.value ? "#a3e635" : "#71717a", transition: "color 0.15s" }}>
                         {instrumentalMode === opt.value && (
-                          <span style={{ display: "inline-block", width: 5, height: 5, borderRadius: "50%", background: "#a3e635", boxShadow: "0 0 7px rgba(163,230,53,0.9)", marginRight: 5, verticalAlign: "middle" }} />
+                          <span style={{ display: "inline-block", width: 5, height: 5, borderRadius: 1, background: "#a3e635", boxShadow: "0 0 7px rgba(163,230,53,0.9)", marginRight: 5, verticalAlign: "middle" }} />
                         )}
                         {opt.label}
                       </span>
@@ -378,7 +378,7 @@ export default function MusicComposePanel({
                     value={userLyrics} onChange={e => setUserLyrics(e.target.value)}
                     placeholder="Optional lyrics to guide the vocal generation..."
                     rows={3} className="hf-textarea"
-                    style={{ display: "block", width: "100%", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "10px 12px", color: "#b8b8b8", fontFamily: "var(--font-outfit, sans-serif)", fontSize: 14, lineHeight: 1.6, resize: "vertical", outline: "none", boxSizing: "border-box" }}
+                    style={{ display: "block", width: "100%", background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 3, padding: "10px 12px", color: "#b8b8b8", fontFamily: "var(--font-outfit, sans-serif)", fontSize: 14, lineHeight: 1.6, resize: "vertical", outline: "none", boxSizing: "border-box" }}
                   />
                 </div>
               )}
@@ -387,7 +387,7 @@ export default function MusicComposePanel({
               <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                 <span style={{ fontSize: 11, letterSpacing: "0.16em", color: "#71717a", fontFamily: "var(--font-jetbrains-mono, monospace)", textTransform: "uppercase" }}>Negative Prompt</span>
                 <input type="text" value={negativePrompt} onChange={e => setNegativePrompt(e.target.value)} placeholder="Elements to avoid..."
-                  style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#b8b8b8", fontFamily: "var(--font-outfit, sans-serif)", fontSize: 14, outline: "none", width: "100%", boxSizing: "border-box" }}
+                  style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 3, padding: "8px 12px", color: "#b8b8b8", fontFamily: "var(--font-outfit, sans-serif)", fontSize: 14, outline: "none", width: "100%", boxSizing: "border-box" }}
                   onFocus={e => (e.currentTarget.style.borderColor = "rgba(163,230,53,0.25)")}
                   onBlur={e => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)")}
                 />
@@ -398,7 +398,7 @@ export default function MusicComposePanel({
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
                   <span style={{ fontSize: 11, letterSpacing: "0.16em", color: "#71717a", fontFamily: "var(--font-jetbrains-mono, monospace)", textTransform: "uppercase" }}>BPM <span style={{ color: "#52525b", fontSize: 8 }}>(auto if empty)</span></span>
                   <input type="number" min={60} max={200} value={bpm} onChange={e => setBpm(e.target.value === "" ? "" : Number(e.target.value))} placeholder="Auto"
-                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 8, padding: "8px 12px", color: "#b8b8b8", fontFamily: "var(--font-outfit, sans-serif)", fontSize: 14, outline: "none", width: "100%", boxSizing: "border-box" }}
+                    style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 3, padding: "8px 12px", color: "#b8b8b8", fontFamily: "var(--font-outfit, sans-serif)", fontSize: 14, outline: "none", width: "100%", boxSizing: "border-box" }}
                     onFocus={e => (e.currentTarget.style.borderColor = "rgba(163,230,53,0.25)")}
                     onBlur={e => (e.currentTarget.style.borderColor = "rgba(255,255,255,0.1)")}
                   />
@@ -433,7 +433,7 @@ export default function MusicComposePanel({
       <AnimatePresence>
         {error && (
           <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.18 }}
-            style={{ margin: "0 16px 0", background: "rgba(239,68,68,0.055)", border: "1px solid rgba(239,68,68,0.14)", borderRadius: 8, padding: "8px 12px", color: "rgba(239,68,68,0.75)", fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}
+            style={{ margin: "0 16px 0", background: "rgba(239,68,68,0.055)", border: "1px solid rgba(239,68,68,0.14)", borderRadius: 3, padding: "8px 12px", color: "rgba(239,68,68,0.75)", fontSize: 13, display: "flex", justifyContent: "space-between", alignItems: "center", flexShrink: 0 }}
           >
             {error}
             <button onClick={onClearError} style={{ background: "none", border: "none", cursor: "pointer", color: "rgba(239,68,68,0.35)", display: "flex", padding: 2 }}><X size={13} /></button>
@@ -445,7 +445,7 @@ export default function MusicComposePanel({
       <AnimatePresence>
         {generating && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }}
-            style={{ margin: "0 16px", background: "rgba(8,8,8,0.85)", border: "1px solid rgba(163,230,53,0.09)", borderRadius: 12, padding: "20px 28px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, flexShrink: 0, position: "relative", overflow: "hidden" }}
+            style={{ margin: "0 16px", background: "rgba(8,8,8,0.85)", border: "1px solid rgba(163,230,53,0.09)", borderRadius: 4, padding: "20px 28px", display: "flex", flexDirection: "column", alignItems: "center", gap: 14, flexShrink: 0, position: "relative", overflow: "hidden" }}
           >
             <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at center bottom, rgba(163,230,53,0.035) 0%, transparent 65%)", pointerEvents: "none" }} />
             <OscWave />
@@ -462,17 +462,17 @@ export default function MusicComposePanel({
           <AnimatePresence mode="wait">
             {attachedImage ? (
               <motion.div key="attached" initial={{ opacity: 0, scale: 0.88 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.88 }}
-                style={{ display: "flex", alignItems: "center", gap: 6, padding: "3px 8px 3px 3px", background: "rgba(163,230,53,0.055)", border: "1px solid rgba(163,230,53,0.14)", borderRadius: 6 }}
+                style={{ display: "flex", alignItems: "center", gap: 6, padding: "3px 8px 3px 3px", background: "rgba(163,230,53,0.055)", border: "1px solid rgba(163,230,53,0.14)", borderRadius: 3 }}
               >
                 { }
-                <img src={attachedImage.preview} alt="" onClick={onPreviewImage} style={{ width: 22, height: 22, objectFit: "cover", borderRadius: 4, cursor: "zoom-in" }} />
+                <img src={attachedImage.preview} alt="" onClick={onPreviewImage} style={{ width: 22, height: 22, objectFit: "cover", borderRadius: 2, cursor: "zoom-in" }} />
                 <span onClick={onPreviewImage} style={{ fontSize: 12, color: "rgba(163,230,53,0.65)", fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.08em", cursor: "zoom-in" }}>IMG</span>
                 <button onClick={onRemoveImage} style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: "rgba(163,230,53,0.4)", display: "flex", lineHeight: 1 }}><X size={11} /></button>
               </motion.div>
             ) : (
               <motion.button key="add-img" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
                 onClick={onAttachImage}
-                style={{ background: "none", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 6, padding: "6px 12px", color: "#71717a", fontSize: 12, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.08em", cursor: "pointer", display: "flex", alignItems: "center", gap: 5, transition: "all 0.14s", whiteSpace: "nowrap" }}
+                style={{ background: "none", border: "1px solid rgba(255,255,255,0.1)", borderRadius: 3, padding: "6px 12px", color: "#71717a", fontSize: 12, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.08em", cursor: "pointer", display: "flex", alignItems: "center", gap: 5, transition: "all 0.14s", whiteSpace: "nowrap" }}
                 onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = "#a3e635"; (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(163,230,53,0.2)"; }}
                 onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = "#71717a"; (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(255,255,255,0.1)"; }}
               >
@@ -483,7 +483,7 @@ export default function MusicComposePanel({
 
           {hasClearable && (
             <button onClick={onClear}
-              style={{ background: "none", border: "1px solid rgba(239,68,68,0.18)", borderRadius: 6, padding: "6px 12px", color: "rgba(239,68,68,0.45)", cursor: "pointer", display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.06em", transition: "all 0.14s", whiteSpace: "nowrap" }}
+              style={{ background: "none", border: "1px solid rgba(239,68,68,0.18)", borderRadius: 3, padding: "6px 12px", color: "rgba(239,68,68,0.45)", cursor: "pointer", display: "flex", alignItems: "center", gap: 5, fontSize: 12, fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.06em", transition: "all 0.14s", whiteSpace: "nowrap" }}
               onMouseEnter={e => { e.currentTarget.style.color = "#ef4444"; e.currentTarget.style.borderColor = "rgba(239,68,68,0.5)"; }}
               onMouseLeave={e => { e.currentTarget.style.color = "rgba(239,68,68,0.45)"; e.currentTarget.style.borderColor = "rgba(239,68,68,0.18)"; }}
             >
@@ -497,7 +497,7 @@ export default function MusicComposePanel({
             width: "100%", height: 44,
             background: canGenerate ? "#a3e635" : "rgba(163,230,53,0.1)",
             color: canGenerate ? "#000" : "rgba(163,230,53,0.28)",
-            border: "none", borderRadius: 10,
+            border: "none", borderRadius: 4,
             fontSize: 13, fontFamily: "var(--font-outfit, sans-serif)", fontWeight: 800,
             letterSpacing: "0.12em", cursor: canGenerate ? "pointer" : "not-allowed",
             display: "flex", alignItems: "center", justifyContent: "center", gap: 8,

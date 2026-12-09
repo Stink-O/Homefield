@@ -158,7 +158,7 @@ export default function SelectionCanvas({
           className={`absolute rounded-lg border-2 border-dashed transition-colors ${picked === i ? "border-accent bg-accent/15" : "border-white/80 hover:border-accent hover:bg-white/10"}`}
           style={{ left: `${o.box.x0 * 100}%`, top: `${o.box.y0 * 100}%`, width: `${(o.box.x1 - o.box.x0) * 100}%`, height: `${(o.box.y1 - o.box.y0) * 100}%` }}
         >
-          <span className="absolute left-1 top-1 max-w-[90%] truncate rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-black shadow">{o.label}</span>
+          <span className="absolute left-1 top-1 max-w-[90%] truncate rounded-md bg-white px-2 py-0.5 text-[10px] font-medium text-black shadow">{o.label}</span>
         </button>
       ))}
     </div>

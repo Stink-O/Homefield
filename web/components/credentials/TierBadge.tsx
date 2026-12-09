@@ -34,7 +34,7 @@ export default function TierBadge({ access, hasOwnKey, compact = false, onClick,
     </>
   );
 
-  const base = `inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${meta.chip}`;
+  const base = `inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${meta.chip}`;
 
   if (!onClick) {
     return <span className={base} title={title}>{body}</span>;

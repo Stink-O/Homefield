@@ -30,7 +30,7 @@ export default function ScrollTopButton({ show }: { show: boolean }) {
           />
           <button
             onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="relative glass-command flex items-center justify-center rounded-[14px] w-10 h-10 text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors"
+            className="relative glass-command flex items-center justify-center rounded-lg w-10 h-10 text-[var(--accent)] hover:text-[var(--accent-hover)] transition-colors"
             aria-label="Scroll to top"
           >
             <ChevronUp size={17} strokeWidth={2.5} />

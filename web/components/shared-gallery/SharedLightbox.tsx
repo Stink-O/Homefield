@@ -123,7 +123,7 @@ export default function SharedLightbox({
       <div className="sm:hidden bg-surface px-6 py-5 rounded-t-2xl" onClick={(e) => e.stopPropagation()}>
         {/* Author */}
         <div className="flex items-center gap-2 mb-4">
-          <div className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-500/20 text-sm font-semibold text-amber-500 shrink-0">
+          <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-500/20 text-sm font-semibold text-amber-500 shrink-0">
             {(image.username ?? "?")[0].toUpperCase()}
           </div>
           <div>
@@ -222,7 +222,7 @@ export default function SharedLightbox({
 
           {/* Author */}
           <div className="flex items-center gap-2.5 rounded-xl bg-amber-500/8 border border-amber-500/15 px-3 py-2.5">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-500/20 text-sm font-semibold text-amber-300 shrink-0">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-amber-500/20 text-sm font-semibold text-amber-300 shrink-0">
               {(image.username ?? "?")[0].toUpperCase()}
             </div>
             <div>

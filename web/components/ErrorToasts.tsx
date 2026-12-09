@@ -33,7 +33,7 @@ export default function ErrorToasts({ toasts, onDismiss }: { toasts: ErrorToast[
           key={toast.id}
           className="pointer-events-auto flex items-center gap-3 rounded-xl border border-red-500/30 bg-surface/95 backdrop-blur px-4 py-3 shadow-lg max-w-xs"
         >
-          <div className="h-2 w-2 rounded-full bg-red-400 flex-shrink-0" />
+          <div className="h-2 w-2 rounded-sm bg-red-400 flex-shrink-0" />
           <span className="text-xs text-text-secondary leading-snug">{toast.message}</span>
           <button
             onClick={() => onDismiss(toast.id)}

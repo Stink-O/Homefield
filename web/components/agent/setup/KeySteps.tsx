@@ -236,9 +236,9 @@ export function StepConfirm({
             </span>
           </div>
           {limit ? (
-            <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-[var(--border)]">
+            <div className="mt-2 h-1 w-full overflow-hidden rounded-sm bg-[var(--border)]">
               <div
-                className="h-full rounded-full bg-accent transition-[width] duration-300"
+                className="h-full rounded-md bg-accent transition-[width] duration-300"
                 style={{ width: `${Math.min(100, Math.round((used / limit) * 100))}%` }}
               />
             </div>

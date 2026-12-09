@@ -79,7 +79,7 @@ function ContextMenu({ track, displayName, onClose, onStartEdit, onDownload, onD
     <div ref={ref} style={{
       position: "absolute", right: 8, top: "calc(100% + 4px)", zIndex: 200,
       background: "rgba(14,14,14,0.98)", border: "1px solid rgba(255,255,255,0.1)",
-      borderRadius: 10, padding: "4px 0", minWidth: 150,
+      borderRadius: 4, padding: "4px 0", minWidth: 150,
       boxShadow: "0 8px 32px rgba(0,0,0,0.7)",
     }}>
       {[
@@ -154,7 +154,7 @@ function TrackRow({ track, index, isActive, isDeleting, displayName, isEditingTi
             onClick={e => e.stopPropagation()}
             style={{
               background: "rgba(163,230,53,0.06)", border: "1px solid rgba(163,230,53,0.25)",
-              borderRadius: 5, padding: "2px 8px", color: "#d8d8d8", fontSize: 13,
+              borderRadius: 2, padding: "2px 8px", color: "#d8d8d8", fontSize: 13,
               fontFamily: "var(--font-outfit, sans-serif)", outline: "none", width: "100%",
               boxSizing: "border-box",
             }}
@@ -169,7 +169,7 @@ function TrackRow({ track, index, isActive, isDeleting, displayName, isEditingTi
       {!isMobile && (
         <span style={{
           fontSize: 10, letterSpacing: "0.12em", fontFamily: "var(--font-jetbrains-mono, monospace)",
-          padding: "1px 5px", borderRadius: 3, flexShrink: 0,
+          padding: "1px 5px", borderRadius: 2, flexShrink: 0,
           background: isActive ? "rgba(163,230,53,0.08)" : "rgba(255,255,255,0.03)",
           color: isActive ? "rgba(163,230,53,0.7)" : "#71717a",
           border: `1px solid ${isActive ? "rgba(163,230,53,0.18)" : "rgba(255,255,255,0.05)"}`,
@@ -191,7 +191,7 @@ function TrackRow({ track, index, isActive, isDeleting, displayName, isEditingTi
           style={{
             padding: 5, background: "none", border: "none", cursor: "pointer",
             color: hovered || contextMenuOpen ? "#a1a1aa" : "transparent",
-            display: "flex", borderRadius: 5, transition: "color 0.14s",
+            display: "flex", borderRadius: 2, transition: "color 0.14s",
           }}
         >
           <MoreVertical size={13} />
@@ -302,7 +302,7 @@ function Player({ track, displayName, onDelete }: { track: Track; displayName: s
             />
           </svg>
           <button onClick={toggle}
-            style={{ position: "absolute", inset: 0, width: 60, height: 60, borderRadius: "50%", background: isPlaying ? "rgba(163,230,53,0.08)" : "rgba(255,255,255,0.03)", border: "1px solid rgba(163,230,53,0.22)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.2s" }}
+            style={{ position: "absolute", inset: 0, width: 60, height: 60, borderRadius: 2, background: isPlaying ? "rgba(163,230,53,0.08)" : "rgba(255,255,255,0.03)", border: "1px solid rgba(163,230,53,0.22)", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", transition: "background 0.2s" }}
             onMouseEnter={e => (e.currentTarget.style.background = "rgba(163,230,53,0.14)")}
             onMouseLeave={e => (e.currentTarget.style.background = isPlaying ? "rgba(163,230,53,0.08)" : "rgba(255,255,255,0.03)")}
           >
@@ -313,7 +313,7 @@ function Player({ track, displayName, onDelete }: { track: Track; displayName: s
         {/* Meta */}
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 7, marginBottom: 5 }}>
-            <span style={{ fontSize: 10, letterSpacing: "0.18em", fontFamily: "var(--font-jetbrains-mono, monospace)", padding: "2px 5px", borderRadius: 3, background: "rgba(163,230,53,0.1)", color: "#a3e635", border: "1px solid rgba(163,230,53,0.2)" }}>
+            <span style={{ fontSize: 10, letterSpacing: "0.18em", fontFamily: "var(--font-jetbrains-mono, monospace)", padding: "2px 5px", borderRadius: 2, background: "rgba(163,230,53,0.1)", color: "#a3e635", border: "1px solid rgba(163,230,53,0.2)" }}>
               {track.model === "lyria-3-clip-preview" ? "CLIP" : "PRO"}
             </span>
             <span style={{ fontSize: 12, color: "#71717a", fontFamily: "var(--font-jetbrains-mono, monospace)" }}>{fmt(wavesurfer?.getDuration() ?? 0)}</span>
@@ -324,7 +324,7 @@ function Player({ track, displayName, onDelete }: { track: Track; displayName: s
         </div>
 
         <button onClick={onDelete}
-          style={{ background: "none", border: "none", padding: 6, cursor: "pointer", color: "rgba(239,68,68,0.3)", display: "flex", borderRadius: 8, transition: "color 0.15s", flexShrink: 0 }}
+          style={{ background: "none", border: "none", padding: 6, cursor: "pointer", color: "rgba(239,68,68,0.3)", display: "flex", borderRadius: 3, transition: "color 0.15s", flexShrink: 0 }}
           onMouseEnter={e => (e.currentTarget.style.color = "rgba(239,68,68,0.85)")}
           onMouseLeave={e => (e.currentTarget.style.color = "rgba(239,68,68,0.3)")}
           title="Delete track"
@@ -334,11 +334,11 @@ function Player({ track, displayName, onDelete }: { track: Track; displayName: s
       {/* Waveform */}
       <div style={{ marginTop: 16 }}>
         <div style={{ position: "relative", height: 44 }}>
-          <div ref={containerRef} style={{ borderRadius: 3, overflow: "hidden" }} />
+          <div ref={containerRef} style={{ borderRadius: 2, overflow: "hidden" }} />
           <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", gap: 1.5, opacity: waveReady ? 0 : 1, transition: "opacity 0.35s ease", pointerEvents: "none" }}>
             {Array.from({ length: 48 }, (_, i) => {
               const h = 0.15 + Math.abs(Math.sin(i * 0.38 + 0.6)) * 0.45 + Math.abs(Math.sin(i * 0.13)) * 0.4;
-              return <div key={i} style={{ flex: 1, height: `${Math.round(h * 100)}%`, background: "rgba(255,255,255,0.08)", borderRadius: 2, animation: `oscPulse ${0.55 + (i % 7) * 0.08}s ease-in-out ${(i % 11) * 0.045}s infinite alternate` }} />;
+              return <div key={i} style={{ flex: 1, height: `${Math.round(h * 100)}%`, background: "rgba(255,255,255,0.08)", borderRadius: 1, animation: `oscPulse ${0.55 + (i % 7) * 0.08}s ease-in-out ${(i % 11) * 0.045}s infinite alternate` }} />;
             })}
           </div>
         </div>
@@ -360,7 +360,7 @@ function Player({ track, displayName, onDelete }: { track: Track; displayName: s
 
       {/* Description */}
       {track.description && (
-        <div style={{ marginTop: 14, padding: "8px 12px", background: "rgba(163,230,53,0.025)", borderRadius: 8, borderLeft: "2px solid rgba(163,230,53,0.28)" }}>
+        <div style={{ marginTop: 14, padding: "8px 12px", background: "rgba(163,230,53,0.025)", borderRadius: 3, borderLeft: "2px solid rgba(163,230,53,0.28)" }}>
           <p style={{ fontSize: 12, color: "#71717a", margin: 0, lineHeight: 1.7 }}>{track.description}</p>
         </div>
       )}
@@ -470,7 +470,7 @@ export default function MusicSessionsPanel({
             <motion.div key="empty-player" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               style={{ display: "flex", alignItems: "center", gap: 10, padding: "22px", opacity: generating ? 0.6 : 1 }}
             >
-              <div style={{ width: 36, height: 36, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <div style={{ width: 36, height: 36, borderRadius: 2, border: "1px solid rgba(255,255,255,0.08)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
                 <Radio size={14} color="#52525b" />
               </div>
               <span style={{ fontSize: 12, color: "#52525b", fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.12em", textTransform: "uppercase" }}>
@@ -521,7 +521,7 @@ export default function MusicSessionsPanel({
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }}
             style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, paddingTop: 60 }}
           >
-            <div style={{ width: 42, height: 42, borderRadius: "50%", border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <div style={{ width: 42, height: 42, borderRadius: 2, border: "1px solid rgba(255,255,255,0.1)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Radio size={16} color="#52525b" />
             </div>
             <span style={{ fontSize: 12, color: "#52525b", fontFamily: "var(--font-jetbrains-mono, monospace)", letterSpacing: "0.14em", textTransform: "uppercase" }}>

@@ -211,7 +211,7 @@ export default function BeamOverlay({ from, to, toSize, onComplete }: BeamOverla
           top:           glowTop,
           width:         toSize.width,
           height:        toSize.height,
-          borderRadius:  "8px",
+          borderRadius: "3px",
           background:    "rgba(163,230,53,0.25)",
           pointerEvents: "none",
           zIndex:        9998,

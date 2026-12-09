@@ -15,7 +15,7 @@ const EASE = "0.6s cubic-bezier(0.2, 0.8, 0.2, 1)";
 const pad = (n: number) => String(n + 1).padStart(2, "0");
 const secondary = "flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] py-2.5 text-xs font-medium text-text-primary transition-colors hover:bg-white/[0.09] disabled:opacity-40";
 const seg = (on: boolean) =>
-  `flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${on ? "bg-white/15 text-white shadow-sm" : "text-text-secondary hover:text-text-primary"}`;
+  `flex items-center gap-1.5 whitespace-nowrap rounded-md px-3.5 py-1.5 text-xs font-medium transition-colors ${on ? "bg-white/15 text-white shadow-sm" : "text-text-secondary hover:text-text-primary"}`;
 
 /**
  * A layer split, opened. Layers can be dragged around on a flat canvas or
@@ -229,15 +229,15 @@ export default function LayerStudio({
         </div>
         <div className="ml-auto flex items-center gap-2">
           {!exploded && (
-            <button onClick={() => { setLayers(startingLayers()); setSelected(null); }} title="Put every layer back where it started" className="hidden h-8 items-center gap-1.5 rounded-full px-3 text-xs text-text-secondary transition-colors hover:bg-white/10 hover:text-text-primary sm:flex">
+            <button onClick={() => { setLayers(startingLayers()); setSelected(null); }} title="Put every layer back where it started" className="hidden h-8 items-center gap-1.5 rounded-md px-3 text-xs text-text-secondary transition-colors hover:bg-white/10 hover:text-text-primary sm:flex">
               <RotateCcw size={13} /> Reset
             </button>
           )}
-          <div className="flex rounded-full bg-white/[0.06] p-1 ring-1 ring-white/[0.06]">
+          <div className="flex rounded-lg bg-white/[0.06] p-1 ring-1 ring-white/[0.06]">
             <button className={seg(!exploded)} onClick={() => setExploded(false)}><Square size={13} /> Flat</button>
             <button className={seg(exploded)} onClick={() => setExploded(true)}><Box size={13} /> Spread out</button>
           </div>
-          <button onClick={onClose} aria-label="Close layers" className="flex h-8 w-8 items-center justify-center rounded-full text-text-secondary transition-colors hover:bg-white/10 hover:text-text-primary"><X size={17} /></button>
+          <button onClick={onClose} aria-label="Close layers" className="flex h-8 w-8 items-center justify-center rounded-md text-text-secondary transition-colors hover:bg-white/10 hover:text-text-primary"><X size={17} /></button>
         </div>
       </header>
 
@@ -254,7 +254,7 @@ export default function LayerStudio({
               transition: `transform ${EASE}`,
               touchAction: "none",
               cursor: exploded ? "default" : "grab",
-              borderRadius: exploded ? 0 : 14,
+              borderRadius: exploded ? 0 : 4,
               boxShadow: exploded ? "none" : "0 30px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.06)",
             }}
             onPointerDown={onPointerDown}
@@ -282,7 +282,7 @@ export default function LayerStudio({
                     width: `${card.w * 100}%`,
                     height: `${card.h * 100}%`,
                     transform: `translateZ(${card.z * EXPLODE_STEP}px)`,
-                    borderRadius: exploded ? 12 : l.id === 0 ? 14 : 0,
+                    borderRadius: exploded ? 4 : l.id === 0 ? 4 : 0,
                     overflow: "hidden",
                     // A dark halo keeps the dashed outline visible on light pictures too.
                     boxShadow: [active ? "0 0 0 8px rgba(0,0,0,0.4)" : "", exploded ? "0 18px 40px rgba(0,0,0,0.45)" : ""].filter(Boolean).join(", ") || "none",
@@ -319,9 +319,9 @@ export default function LayerStudio({
           </div>
 
           {named ? (
-            <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full bg-white py-1.5 pl-3.5 pr-2 text-xs font-medium text-black shadow-xl">
+            <div className="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-md bg-white py-1.5 pl-3.5 pr-2 text-xs font-medium text-black shadow-xl">
               {named.label}
-              <img src={named.thumbnailUrl} alt="" className="h-5 w-5 rounded-full bg-neutral-300 object-cover" />
+              <img src={named.thumbnailUrl} alt="" className="h-5 w-5 rounded-sm bg-neutral-300 object-cover" />
             </div>
           ) : (
             <p className="pointer-events-none absolute bottom-4 left-1/2 hidden -translate-x-1/2 whitespace-nowrap text-xs text-text-secondary/50 sm:block">

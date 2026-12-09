@@ -367,9 +367,9 @@ export default function SettingsModal() {
                         </div>
                         <button
                           onClick={handleDevToolsToggle}
-                          className={`relative h-6 w-11 rounded-full transition-colors ${devTools ? "bg-accent" : "bg-[var(--border)]"}`}
+                          className={`relative h-6 w-11 rounded-md transition-colors ${devTools ? "bg-accent" : "bg-[var(--border)]"}`}
                         >
-                          <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${devTools ? "translate-x-5" : "translate-x-0"}`} />
+                          <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-sm bg-white shadow transition-transform ${devTools ? "translate-x-5" : "translate-x-0"}`} />
                         </button>
                       </div>
                       <div className="flex items-center justify-between">
@@ -379,9 +379,9 @@ export default function SettingsModal() {
                         </div>
                         <button
                           onClick={handleDevOverlayToggle}
-                          className={`relative h-6 w-11 rounded-full transition-colors ${devOverlay ? "bg-accent" : "bg-[var(--border)]"}`}
+                          className={`relative h-6 w-11 rounded-md transition-colors ${devOverlay ? "bg-accent" : "bg-[var(--border)]"}`}
                         >
-                          <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${devOverlay ? "translate-x-5" : "translate-x-0"}`} />
+                          <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-sm bg-white shadow transition-transform ${devOverlay ? "translate-x-5" : "translate-x-0"}`} />
                         </button>
                       </div>
                       <div className="flex items-center justify-between">
@@ -391,9 +391,9 @@ export default function SettingsModal() {
                         </div>
                         <button
                           onClick={handleElapsedTimeToggle}
-                          className={`relative h-6 w-11 rounded-full transition-colors ${showElapsedTime ? "bg-accent" : "bg-[var(--border)]"}`}
+                          className={`relative h-6 w-11 rounded-md transition-colors ${showElapsedTime ? "bg-accent" : "bg-[var(--border)]"}`}
                         >
-                          <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${showElapsedTime ? "translate-x-5" : "translate-x-0"}`} />
+                          <span className={`absolute top-0.5 left-0.5 h-5 w-5 rounded-sm bg-white shadow transition-transform ${showElapsedTime ? "translate-x-5" : "translate-x-0"}`} />
                         </button>
                       </div>
                       {reloadPending && (

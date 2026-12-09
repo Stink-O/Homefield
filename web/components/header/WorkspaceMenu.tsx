@@ -171,7 +171,7 @@ export default function WorkspaceMenu() {
             key={toast.id}
             className="pointer-events-auto flex items-center gap-3 rounded-xl border border-[var(--border)] bg-surface/95 backdrop-blur px-4 py-3 shadow-lg max-w-xs"
           >
-            <div className="h-2 w-2 rounded-full bg-accent flex-shrink-0" />
+            <div className="h-2 w-2 rounded-sm bg-accent flex-shrink-0" />
             <span className="text-xs text-text-secondary leading-snug">{toast.message}</span>
             <button
               onClick={() => setInfoToasts((prev) => prev.filter((t) => t.id !== toast.id))}

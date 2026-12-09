@@ -119,7 +119,7 @@ export default function ShimmerPlaceholder({ prompt, startedAt, failed, errorMes
             as the same object before and after the image lands. */}
         {agentLabel && <AgentBadge label={agentLabel} onImage compactLabel className="min-w-0 shrink" />}
         <div
-          className={`h-1 w-1 rounded-full animate-pulse shrink-0 ${
+          className={`h-1 w-1 rounded-sm animate-pulse shrink-0 ${
             isGenerating ? "bg-green-500/60" : "bg-accent/70"
           }`}
         />

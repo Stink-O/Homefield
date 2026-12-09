@@ -28,7 +28,7 @@ export default function MediaKeyBanner() {
           className="fixed left-0 right-0 top-14 sm:top-16 z-40 flex h-12 items-center gap-2.5 px-4 sm:px-6 backdrop-blur-md"
           style={{ background: "linear-gradient(180deg, rgba(163,230,53,0.10), rgba(163,230,53,0.05))" }}
         >
-          <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-accent/20">
+          <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-md bg-accent/20">
             <KeyRound size={13} className="text-accent" />
           </span>
           <p className="truncate text-xs sm:text-sm">

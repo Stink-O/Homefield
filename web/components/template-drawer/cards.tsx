@@ -54,7 +54,7 @@ export const PromptCard = memo(function PromptCard({
               style={{ width: "100%", height: "100%", objectFit: "contain" }}
             />
           ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-1.5 text-text-secondary/40">
+            <div className="flex h-full flex-col items-center justify-center gap-1.5 text-text-secondary/75">
               <ImageOff size={22} />
               <span className="text-xs">Preview unavailable</span>
             </div>
@@ -62,11 +62,12 @@ export const PromptCard = memo(function PromptCard({
         </div>
         <button
           onClick={(e) => { e.stopPropagation(); onToggleFavorite(); }}
-          className={`absolute top-2 right-2 flex items-center justify-center w-7 h-7 rounded-lg transition-colors duration-150 ${
+          className={`absolute top-2 right-2 flex items-center justify-center w-7 h-7 max-sm:w-10 max-sm:h-10 rounded-lg transition-colors duration-150 ${
             isFavorited
               ? "bg-red-500/90 text-white"
-              : "bg-black/40 text-white/40 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 pointer-coarse:text-white/80 hover:text-white hover:bg-black/60"
+              : "bg-black/50 text-white/85 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 pointer-coarse:opacity-100 hover:text-white hover:bg-black/70"
           }`}
+          aria-pressed={isFavorited}
           aria-label={isFavorited ? "Remove from favourites" : "Add to favourites"}
         >
           <Heart size={13} fill={isFavorited ? "currentColor" : "none"} />
@@ -86,11 +87,11 @@ export const PromptCard = memo(function PromptCard({
         >
           {prompt.description}
         </p>
-        <p className="text-[11px] text-text-secondary/60">by {prompt.author}</p>
+        <p className="text-[11px] text-text-secondary/80">by {prompt.author}</p>
         <button
           ref={btnRef}
           onClick={(e) => { e.stopPropagation(); fire(); }}
-          className="mt-1 w-full rounded-lg bg-[#a3e635] text-black font-semibold px-3 py-1.5 text-sm hover:bg-[#bef264] transition-colors duration-150"
+          className="mt-1 w-full rounded-lg bg-accent text-black font-semibold px-3 py-1.5 text-sm hover:bg-accent-hover transition-colors duration-150 max-sm:min-h-10"
         >
           Use Prompt
         </button>
@@ -133,13 +134,13 @@ export const MineCard = memo(function MineCard({
             <div className="flex items-center gap-2">
               <button
                 onClick={(e) => { e.stopPropagation(); onConfirmDelete(); }}
-                className="rounded-lg bg-red-500 hover:bg-red-400 px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                className="rounded-lg bg-red-500 hover:bg-red-400 px-3 py-1.5 text-xs font-semibold text-white transition-colors max-sm:min-h-10"
               >
                 Delete
               </button>
               <button
                 onClick={(e) => { e.stopPropagation(); onCancelDelete(); }}
-                className="rounded-lg bg-[var(--chrome-surface-hover)] hover:bg-[var(--chrome-surface-hover)] px-3 py-1.5 text-xs font-semibold text-white transition-colors"
+                className="rounded-lg bg-white/15 hover:bg-white/25 px-3 py-1.5 text-xs font-semibold text-white transition-colors max-sm:min-h-10"
               >
                 Cancel
               </button>
@@ -148,7 +149,7 @@ export const MineCard = memo(function MineCard({
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); onDelete(); }}
-            className="absolute top-2 right-2 flex items-center justify-center w-7 h-7 rounded-lg bg-black/40 text-white/40 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 pointer-coarse:text-white/80 hover:text-red-400 hover:bg-black/60 transition-colors duration-150"
+            className="absolute top-2 right-2 flex items-center justify-center w-7 h-7 max-sm:w-10 max-sm:h-10 rounded-lg bg-black/50 text-white/85 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 pointer-coarse:opacity-100 hover:text-red-400 hover:bg-black/70 transition-colors duration-150"
             aria-label="Delete template"
           >
             <Trash2 size={13} />
@@ -171,11 +172,11 @@ export const MineCard = memo(function MineCard({
             {template.description}
           </p>
         )}
-        <p className="text-[11px] text-text-secondary/60">{new Date(template.createdAt).toLocaleDateString()}</p>
+        <p className="text-[11px] text-text-secondary/80">{new Date(template.createdAt).toLocaleDateString()}</p>
         <button
           ref={btnRef}
           onClick={(e) => { e.stopPropagation(); fire(); }}
-          className="mt-1 w-full rounded-lg bg-[#a3e635] text-black font-semibold px-3 py-1.5 text-sm hover:bg-[#bef264] transition-colors duration-150"
+          className="mt-1 w-full rounded-lg bg-accent text-black font-semibold px-3 py-1.5 text-sm hover:bg-accent-hover transition-colors duration-150 max-sm:min-h-10"
         >
           Use Prompt
         </button>

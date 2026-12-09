@@ -23,6 +23,7 @@ export default function CreateTemplateForm({
   const [formErrors, setFormErrors]           = useState<{ title?: string; content?: string; image?: string }>({});
   const [dragOver, setDragOver]               = useState(false);
   const [saving, setSaving]                   = useState(false);
+  const [saveFailed, setSaveFailed]           = useState(false);
   const fileInputRef                          = useRef<HTMLInputElement>(null);
 
   // Paste handler for the image zone
@@ -68,6 +69,7 @@ export default function CreateTemplateForm({
     if (Object.keys(errors).length > 0) return;
 
     setSaving(true);
+    setSaveFailed(false);
     try {
       const body: Record<string, string> = { title, description: formDescription.trim(), content };
       const match = formImage!.match(/^data:([^;]+);base64,(.+)$/);
@@ -90,6 +92,8 @@ export default function CreateTemplateForm({
         thumbnail: saved.thumbnailUrl ?? formImage!,
         createdAt: saved.createdAt,
       });
+    } catch {
+      setSaveFailed(true);
     } finally {
       setSaving(false);
     }
@@ -124,7 +128,7 @@ export default function CreateTemplateForm({
                 <div className="absolute inset-0 bg-black/0 group-hover/img:bg-black/40 transition-colors flex items-center justify-center">
                   <button
                     onClick={(e) => { e.stopPropagation(); setFormImage(null); }}
-                    className="opacity-0 group-hover/img:opacity-100 flex items-center gap-1.5 rounded-lg bg-black/60 px-3 py-1.5 text-xs text-white transition-opacity"
+                    className="opacity-0 group-hover/img:opacity-100 pointer-coarse:opacity-100 flex items-center gap-1.5 rounded-lg bg-black/60 px-3 py-1.5 text-xs text-white transition-opacity"
                   >
                     <X size={12} /> Remove
                   </button>
@@ -225,6 +229,8 @@ export default function CreateTemplateForm({
             <span className="text-[11px] text-text-secondary/40 tabular-nums">{formContent.length}</span>
           </div>
         </div>
+
+        {saveFailed && <p className="text-xs text-red-400">Could not save the template. Try again.</p>}
 
         {/* Actions */}
         <div className="flex items-center gap-3 pt-2">

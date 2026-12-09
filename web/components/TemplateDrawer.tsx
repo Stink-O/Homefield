@@ -41,14 +41,12 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
   const [loadingMore, setLoadingMore]         = useState(false);
   const [sidebarOpen, setSidebarOpen]         = useState(false);
   const [favorites, setFavorites]             = useState<Record<string, TemplatePrompt>>({});
-  const [failedImageIds, setFailedImageIds]   = useState<Set<string>>(new Set());
 
   // Mine tab state
   const [userTemplates, setUserTemplates]     = useState<UserTemplate[]>([]);
   const [showCreateForm, setShowCreateForm]   = useState(false);
   const [deletingId, setDeletingId]           = useState<string | null>(null);
 
-  const debounceRef    = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollRef      = useRef<HTMLDivElement>(null);
   const savedScrollPos = useRef(0);
   const loadMoreRef    = useRef<HTMLElement>(null);
@@ -57,6 +55,16 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
   useEffect(() => {
     setFavorites(loadFavoritesFromStorage());
   }, []);
+
+  // Category counts for the sidebar. The drawer opens on For You, which does not
+  // go through /api/templates, so they have to be asked for separately.
+  useEffect(() => {
+    if (!open) return;
+    fetch("/api/templates")
+      .then((r) => r.ok ? r.json() : null)
+      .then((data: TemplatesResponse | null) => { if (data) setCategoryCounts(data.categoryCounts); })
+      .catch(() => {});
+  }, [open]);
 
   // Load user templates when drawer opens
   useEffect(() => {
@@ -89,23 +97,36 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
     });
   }, []);
 
-  useEffect(() => {
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => setDebouncedSearch(search), 300);
-    return () => { if (debounceRef.current) clearTimeout(debounceRef.current); };
-  }, [search]);
-
-  // Reset page + prompts and scroll to top when filters change
-  useEffect(() => {
+  // A filter change starts again from the first page. These run in the same
+  // batch as the change itself, so no render or request sees the old page.
+  const restartList = useCallback(() => {
     setPage(0);
     setPrompts([]);
+    setLoading(true);
     scrollRef.current?.scrollTo({ top: 0 });
-  }, [category, subcategory, debouncedSearch]);
+  }, []);
 
-  // Reset subcategory when category changes
-  useEffect(() => {
+  const selectCategory = (next: CategoryKey) => {
+    if (next === category) return;
+    setCategory(next);
     setSubcategory("all");
-  }, [category]);
+    restartList();
+  };
+
+  const selectSubcategory = (next: string) => {
+    if (next === subcategory) return;
+    setSubcategory(next);
+    restartList();
+  };
+
+  useEffect(() => {
+    if (search === debouncedSearch) return;
+    const id = setTimeout(() => {
+      setDebouncedSearch(search);
+      restartList();
+    }, 300);
+    return () => clearTimeout(id);
+  }, [search, debouncedSearch, restartList]);
 
   // Fetch prompts from API (skipped when viewing favorites, mine, or for-you)
   useEffect(() => {
@@ -133,8 +154,10 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
       } catch (err: unknown) {
         if (err instanceof Error && err.name !== "AbortError") console.error("[TemplateDrawer] fetch error:", err);
       } finally {
-        setLoading(false);
-        setLoadingMore(false);
+        if (!controller.signal.aborted) {
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     }
 
@@ -169,7 +192,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
 
   function handleTemplateSaved(template: UserTemplate) {
     setUserTemplates((prev) => [template, ...prev]);
-    setCategory("mine");
+    selectCategory("mine");
     closeCreateForm();
   }
 
@@ -217,12 +240,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
     );
   }, [userTemplates, lowerSearch]);
 
-  const displayedPrompts = useMemo(
-    () => (isFavoritesView ? filteredFavorites : prompts).filter(
-      (p) => p.thumbnail !== null && !failedImageIds.has(p.id)
-    ),
-    [isFavoritesView, filteredFavorites, prompts, failedImageIds]
-  );
+  const displayedPrompts = isFavoritesView ? filteredFavorites : prompts;
 
   const displayedTotal   = isFavoritesView ? filteredFavorites.length : total;
   const displayedHasMore = isFavoritesView ? false : hasMore;
@@ -241,7 +259,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
     );
     const timer = setTimeout(() => observer.observe(btn), 400);
     return () => { clearTimeout(timer); observer.disconnect(); };
-  }, [displayedHasMore, loadingMore, page]);
+  }, [displayedHasMore, loadingMore, page, showCreateForm]);
 
   const allCount = useMemo(
     () => Object.values(categoryCounts).reduce((a, b) => a + b, 0),
@@ -298,7 +316,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                 <h2 className="text-base font-semibold text-text-primary">
                   {showCreateForm ? "New Template" : "Prompt Templates"}
                 </h2>
-                {!showCreateForm && !isMineView && displayedTotal > 0 && (
+                {!showCreateForm && !isMineView && !isForYouView && displayedTotal > 0 && (
                   <span className="text-xs text-text-secondary/60 font-medium">{displayedTotal.toLocaleString()} prompts</span>
                 )}
                 {!showCreateForm && isMineView && userTemplates.length > 0 && (
@@ -326,13 +344,13 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
             </div>
 
             {/* Body */}
-            <div className="flex flex-1 min-h-0">
+            <div className="relative flex flex-1 min-h-0">
               {/* Sidebar */}
               <CategorySidebar
                 open={sidebarOpen}
                 category={category}
                 getCount={getCategoryCount}
-                onSelect={(val) => { setCategory(val); setSidebarOpen(false); setShowCreateForm(false); }}
+                onSelect={(val) => { selectCategory(val); setSidebarOpen(false); setShowCreateForm(false); }}
               />
 
               {/* Main area */}
@@ -360,7 +378,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                       onOpenCreate={openCreateForm}
                       showSubcategories={showSubcategories}
                       subcategory={subcategory}
-                      onSubcategoryChange={setSubcategory}
+                      onSubcategoryChange={selectSubcategory}
                       subcategoryEntries={subcategoryEntries}
                       subcategoryLabels={subcategoryLabels}
                     />
@@ -374,10 +392,8 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                           error={forYouError}
                           results={forYouResults}
                           favorites={favorites}
-                          failedImageIds={failedImageIds}
                           onSelect={handleSelect}
                           onToggleFavorite={toggleFavorite}
-                          onImageError={(id) => setFailedImageIds((prev) => new Set(prev).add(id))}
                           onRetry={retryForYou}
                         />
                       ) : isMineView ? (
@@ -419,7 +435,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                             ))}
                           </div>
                         )
-                      ) : loading ? (
+                      ) : loading && !isFavoritesView ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                           {Array.from({ length: 12 }).map((_, i) => <ShimmerCard key={i} />)}
                         </div>
@@ -436,7 +452,7 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                               <p className="text-text-secondary text-sm">No templates found</p>
                               {(search || category !== "all" || subcategory !== "all") && (
                                 <button
-                                  onClick={() => { setSearch(""); setCategory("all"); setSubcategory("all"); }}
+                                  onClick={() => { setSearch(""); setDebouncedSearch(""); setCategory("all"); setSubcategory("all"); restartList(); }}
                                   className="mt-3 text-xs text-text-secondary/50 hover:text-text-secondary underline underline-offset-2 transition-colors"
                                 >
                                   Clear filters
@@ -455,7 +471,6 @@ export default function TemplateDrawer({ open, onClose, onSelectPrompt }: Templa
                                 isFavorited={!!favorites[prompt.id]}
                                 onSelect={(rect) => handleSelect(prompt.content, rect)}
                                 onToggleFavorite={() => toggleFavorite(prompt)}
-                                onImageError={() => setFailedImageIds((prev) => new Set(prev).add(prompt.id))}
                               />
                             ))}
                           </div>

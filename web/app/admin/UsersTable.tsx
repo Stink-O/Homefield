@@ -62,23 +62,22 @@ export function UsersTable() {
     load();
   }
 
-  async function toggleApproved(user: UserRecord) {
-    await fetch(`/api/admin/users/${user.id}`, {
+  // The server refuses some changes (e.g. demoting yourself): say why.
+  async function updateUser(id: string, changes: { approved?: boolean; role?: "admin" | "user" }) {
+    const res = await fetch(`/api/admin/users/${id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ approved: !user.approved }),
+      body: JSON.stringify(changes),
     });
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({})) as { error?: string };
+      alert(data.error ?? "Could not update the account.");
+    }
     load();
   }
 
-  async function toggleRole(user: UserRecord) {
-    await fetch(`/api/admin/users/${user.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ role: user.role === "admin" ? "user" : "admin" }),
-    });
-    load();
-  }
+  const toggleApproved = (user: UserRecord) => updateUser(user.id, { approved: !user.approved });
+  const toggleRole = (user: UserRecord) => updateUser(user.id, { role: user.role === "admin" ? "user" : "admin" });
 
   async function deleteUser(id: string, username: string) {
     if (!confirm(`Delete user "${username}"? This cannot be undone.`)) return;
@@ -272,7 +271,7 @@ export function UsersTable() {
                       <p className="text-sm font-medium text-text-primary truncate">{user.username}</p>
                       {/* Who pays for this account's generations, visible in the row
                           rather than behind a menu — and the control that changes it. */}
-                      <div className="flex items-center gap-2 mt-1">
+                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1">
                         <span className="text-xs text-text-secondary/50">
                           {new Date(user.createdAt).toLocaleDateString()}
                         </span>
@@ -286,7 +285,7 @@ export function UsersTable() {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-0.5 sm:gap-2">
                     <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${
                       user.role === "admin"
                         ? "bg-[#a3e635]/15 text-[#a3e635]"

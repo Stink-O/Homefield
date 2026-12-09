@@ -220,7 +220,7 @@ export default function SettingsModal() {
               <p className="text-sm text-text-secondary leading-relaxed">
                 Image generation is powered by{" "}
                 <span className="text-text-primary font-medium">Google Gemini</span>
-                {" "}via Vertex AI, using a server-side service account. Images are stored locally on this device only.
+                {" "}via Vertex AI, using a server-side service account. Images are stored on your HomeField server.
               </p>
             </div>
 

@@ -500,7 +500,7 @@ export default function SharedSpacePage() {
         onDelete={handleDeleteShared}
         onReference={handleReference}
         onRestore={handleRestore}
-        onPromptSelect={(p) => { promptSetterRef.current?.(p); }}
+        onPromptSelect={(p) => { promptSetterRef.current?.(p); if (window.innerWidth < 640) mobilePromptSetterRef.current?.(p); }}
         onCancel={handleCancel}
         onRetry={handleRetry}
         onBatchDelete={handleBatchDeleteShared}

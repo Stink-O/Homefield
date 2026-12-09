@@ -16,11 +16,7 @@ interface TemplatePrompt {
 }
 
 interface IndexFile {
-  totalRecords: number;
   chunks: number;
-  chunkSize: number;
-  categoryCounts: Record<string, number>;
-  subcategoryCounts: Record<string, Record<string, number>>;
 }
 
 interface Cache {
@@ -48,11 +44,20 @@ async function loadCache(): Promise<Cache> {
     )
   );
 
-  cache = {
-    prompts: chunks.flat(),
-    categoryCounts: index.categoryCounts,
-    subcategoryCounts: index.subcategoryCounts ?? {},
-  };
+  // The gallery only lists templates that have a thumbnail, so filter here and
+  // count what is left; the totals in index.json include the ones without.
+  const prompts = chunks.flat().filter((p) => !!p.thumbnail);
+  const categoryCounts: Record<string, number> = {};
+  const subcategoryCounts: Record<string, Record<string, number>> = {};
+  for (const { category, subcategory } of prompts) {
+    categoryCounts[category] = (categoryCounts[category] ?? 0) + 1;
+    if (subcategory) {
+      const counts = (subcategoryCounts[category] ??= {});
+      counts[subcategory] = (counts[subcategory] ?? 0) + 1;
+    }
+  }
+
+  cache = { prompts, categoryCounts, subcategoryCounts };
   return cache;
 }
 

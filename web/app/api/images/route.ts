@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
   if (cursor !== undefined) conditions.push(lt(images.timestamp, cursor));
   if (origin) conditions.push(eq(images.origin, origin));
 
-  const results = await db.select({
+  const columns = {
     id: images.id,
     userId: images.userId,
     workspaceId: images.workspaceId,
@@ -49,13 +49,27 @@ export async function GET(req: NextRequest) {
     origin: images.origin,
     agentKeyId: images.agentKeyId,
     agentLabel: images.agentLabel,
-  }).from(images)
+  };
+  const results = await db.select(columns).from(images)
     .where(and(...conditions))
     .orderBy(desc(images.timestamp))
     .limit(limit + 1);
 
-  const hasMore = results.length > limit;
-  const items = results.slice(0, limit).map((img) => ({
+  let hasMore = results.length > limit;
+  let page = results.slice(0, limit);
+  // The cursor is a timestamp, so a page must not end inside a run of equal
+  // ones (a multi-file import writes them): the rest would never be fetched.
+  const edge = page.at(-1)?.timestamp;
+  if (hasMore && edge !== undefined && results[limit].timestamp === edge) {
+    const run = await db.select(columns).from(images).where(and(...conditions, eq(images.timestamp, edge)));
+    page = [...page.filter((img) => img.timestamp !== edge), ...run];
+    const older = await db.select({ id: images.id }).from(images)
+      .where(and(...conditions, lt(images.timestamp, edge)))
+      .limit(1);
+    hasMore = older.length > 0;
+  }
+
+  const items = page.map((img) => ({
     ...img,
     thumbnailUrl: img.thumbnailPath ? `/api/files/${img.thumbnailPath}` : null,
     referenceImageDataUrls: img.referenceImagePaths

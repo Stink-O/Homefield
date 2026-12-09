@@ -1,7 +1,7 @@
 "use client";
 
-import { memo, useRef } from "react";
-import { Heart, Trash2 } from "lucide-react";
+import { memo, useRef, useState } from "react";
+import { Heart, ImageOff, Trash2 } from "lucide-react";
 import { type UserTemplate } from "@/lib/storage";
 import type { TemplatePrompt } from "./constants";
 
@@ -24,15 +24,16 @@ export const PromptCard = memo(function PromptCard({
   isFavorited,
   onSelect,
   onToggleFavorite,
-  onImageError,
 }: {
   prompt: TemplatePrompt;
   isFavorited: boolean;
   onSelect: (rect: DOMRect) => void;
   onToggleFavorite: () => void;
-  onImageError: () => void;
 }) {
   const btnRef = useRef<HTMLButtonElement>(null);
+  // Thumbnails are hotlinked and many have died. The prompt is still good, so
+  // the card stays put with a placeholder rather than vanishing mid-browse.
+  const [imageFailed, setImageFailed] = useState(false);
   const fire = () => { if (btnRef.current) onSelect(btnRef.current.getBoundingClientRect()); };
 
   return (
@@ -42,24 +43,29 @@ export const PromptCard = memo(function PromptCard({
       onClick={fire}
     >
       <div className="relative">
-        {prompt.thumbnail && (
-          <div className="aspect-[3/2] bg-black/20 overflow-hidden">
+        <div className="aspect-[3/2] bg-black/20 overflow-hidden">
+          {prompt.thumbnail && !imageFailed ? (
             <img
               src={prompt.thumbnail}
               alt=""
               loading="lazy"
               decoding="async"
-              onError={onImageError}
+              onError={() => setImageFailed(true)}
               style={{ width: "100%", height: "100%", objectFit: "contain" }}
             />
-          </div>
-        )}
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-1.5 text-text-secondary/40">
+              <ImageOff size={22} />
+              <span className="text-xs">Preview unavailable</span>
+            </div>
+          )}
+        </div>
         <button
           onClick={(e) => { e.stopPropagation(); onToggleFavorite(); }}
           className={`absolute top-2 right-2 flex items-center justify-center w-7 h-7 rounded-lg transition-colors duration-150 ${
             isFavorited
               ? "bg-red-500/90 text-white"
-              : "bg-black/40 text-white/40 opacity-0 group-hover:opacity-100 hover:text-white hover:bg-black/60"
+              : "bg-black/40 text-white/40 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 pointer-coarse:text-white/80 hover:text-white hover:bg-black/60"
           }`}
           aria-label={isFavorited ? "Remove from favourites" : "Add to favourites"}
         >
@@ -142,7 +148,7 @@ export const MineCard = memo(function MineCard({
         ) : (
           <button
             onClick={(e) => { e.stopPropagation(); onDelete(); }}
-            className="absolute top-2 right-2 flex items-center justify-center w-7 h-7 rounded-lg bg-black/40 text-white/40 opacity-0 group-hover:opacity-100 hover:text-red-400 hover:bg-black/60 transition-colors duration-150"
+            className="absolute top-2 right-2 flex items-center justify-center w-7 h-7 rounded-lg bg-black/40 text-white/40 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 pointer-coarse:text-white/80 hover:text-red-400 hover:bg-black/60 transition-colors duration-150"
             aria-label="Delete template"
           >
             <Trash2 size={13} />

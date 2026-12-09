@@ -9,20 +9,16 @@ export default function ForYouGrid({
   error,
   results,
   favorites,
-  failedImageIds,
   onSelect,
   onToggleFavorite,
-  onImageError,
   onRetry,
 }: {
   loading: boolean;
   error: string | null;
   results: TemplatePrompt[];
   favorites: Record<string, TemplatePrompt>;
-  failedImageIds: Set<string>;
   onSelect: (content: string, rect: DOMRect) => void;
   onToggleFavorite: (prompt: TemplatePrompt) => void;
-  onImageError: (id: string) => void;
   onRetry: () => void;
 }) {
   if (loading) {
@@ -60,14 +56,13 @@ export default function ForYouGrid({
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-      {results.filter((p) => !!p.thumbnail && !failedImageIds.has(p.id)).map((prompt) => (
+      {results.map((prompt) => (
         <PromptCard
           key={prompt.id}
           prompt={prompt}
           isFavorited={!!favorites[prompt.id]}
           onSelect={(rect) => onSelect(prompt.content, rect)}
           onToggleFavorite={() => onToggleFavorite(prompt)}
-          onImageError={() => onImageError(prompt.id)}
         />
       ))}
     </div>

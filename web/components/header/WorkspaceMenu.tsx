@@ -30,7 +30,7 @@ export default function WorkspaceMenu() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, [open]);
 
-  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string; count: number } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string; count: number; more?: boolean } | null>(null);
   const [renameTarget, setRenameTarget] = useState<{ id: string; name: string } | null>(null);
   const [renameName, setRenameName] = useState("");
   const [infoToasts, setInfoToasts] = useState<{ id: string; message: string }[]>([]);
@@ -39,9 +39,10 @@ export default function WorkspaceMenu() {
     setOpen(false);
     // Count images via API instead of IndexedDB
     try {
-      const res = await fetch(`/api/images?workspaceId=${ws.id}&limit=10000`);
+      // One page is at most 100, so hasMore says the count is only a floor.
+      const res = await fetch(`/api/images?workspaceId=${ws.id}&limit=100`);
       const data = res.ok ? await res.json() : { items: [] };
-      setDeleteTarget({ id: ws.id, name: ws.name, count: (data.items ?? []).length });
+      setDeleteTarget({ id: ws.id, name: ws.name, count: (data.items ?? []).length, more: !!data.hasMore });
     } catch {
       setDeleteTarget({ id: ws.id, name: ws.name, count: 0 });
     }
@@ -129,7 +130,7 @@ export default function WorkspaceMenu() {
                 {ws.id !== "main" && (
                   <button
                     onClick={(e) => { e.stopPropagation(); handleRenameClick(ws); }}
-                    className="opacity-0 group-hover:opacity-40 hover:!opacity-100 text-text-primary transition-opacity"
+                    className="opacity-0 group-hover:opacity-40 pointer-coarse:opacity-60 pointer-coarse:p-1.5 hover:!opacity-100 text-text-primary transition-opacity"
                     title="Rename workspace"
                   >
                     <Pencil size={11} />
@@ -138,7 +139,7 @@ export default function WorkspaceMenu() {
                 {ws.id !== "main" && (
                   <button
                     onClick={(e) => { e.stopPropagation(); handleDeleteClick(ws); }}
-                    className="opacity-0 group-hover:opacity-40 hover:!opacity-100 text-text-primary transition-opacity"
+                    className="opacity-0 group-hover:opacity-40 pointer-coarse:opacity-60 pointer-coarse:p-1.5 hover:!opacity-100 text-text-primary transition-opacity"
                     title="Delete workspace"
                   >
                     <X size={12} />
@@ -217,7 +218,7 @@ export default function WorkspaceMenu() {
                     ? "all its contents"
                     : deleteTarget.count === 1
                     ? "1 generated image"
-                    : `${deleteTarget.count} generated images`}
+                    : `${deleteTarget.more ? "more than " : ""}${deleteTarget.count} generated images`}
                 </span>
                 . This cannot be undone.
               </p>

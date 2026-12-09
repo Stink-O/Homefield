@@ -11,9 +11,6 @@ import {
   forYouFilterUnseen,
 } from "./forYouStorage";
 
-// DEBUG: set to false once working, then remove all FOR_YOU_DEBUG blocks
-const FOR_YOU_DEBUG = true;
-
 // For You recommendations: fetched once per drawer session (results persist
 // across opens — refresh() forces a re-fetch), rate limited via localStorage.
 export function useForYou(open: boolean, active: boolean) {
@@ -32,7 +29,6 @@ export function useForYou(open: boolean, active: boolean) {
       // Rate limited — serve cached results silently
       if (forYouIsLimited()) {
         const cached = forYouGetCache();
-        if (FOR_YOU_DEBUG) console.log("[ForYou] Rate limited — serving cache:", cached.length); // DEBUG
         if (cached.length > 0) {
           await new Promise((r) => setTimeout(r, 600)); // brief fake load
           setForYouResults(cached);
@@ -56,22 +52,17 @@ export function useForYou(open: boolean, active: boolean) {
         const shuffled = remaining.sort(() => Math.random() - 0.5).slice(0, 15);
         const recentPrompts = [...new Set([...recent, ...shuffled])];
 
-        if (FOR_YOU_DEBUG) console.log("[ForYou] Sending prompts:", recentPrompts); // DEBUG
-
         if (recentPrompts.length < 3) {
           setForYouError("not-enough");
           return;
         }
 
-        const debugParam = FOR_YOU_DEBUG ? "?debug=1" : ""; // DEBUG
-        const res = await fetch(`/api/for-you${debugParam}`, { // DEBUG
+        const res = await fetch("/api/for-you", {
           method:  "POST",
           headers: { "Content-Type": "application/json" },
           body:    JSON.stringify({ prompts: recentPrompts }),
         });
         const data = await res.json();
-
-        if (FOR_YOU_DEBUG) console.log("[ForYou] Response:", data); // DEBUG
 
         if (!res.ok) throw new Error(data.error ?? `Server error ${res.status}`);
         const results = data.prompts ?? [];

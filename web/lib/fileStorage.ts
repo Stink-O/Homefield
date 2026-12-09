@@ -108,7 +108,7 @@ const PROJECT_ROOT = path.join(process.cwd(), "..");
  * that escapes it. Stored paths are written by this module, but they round-trip
  * through the database, so deletes validate rather than trust.
  */
-function resolveInsideRoot(relPath: string): string | null {
+export function resolveInsideRoot(relPath: string): string | null {
   if (!relPath) return null;
   const root = path.resolve(PROJECT_ROOT);
   const abs = path.resolve(root, relPath.replace(/\//g, path.sep));

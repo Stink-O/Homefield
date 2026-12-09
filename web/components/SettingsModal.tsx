@@ -54,7 +54,7 @@ export default function SettingsModal() {
   const [devOpen, setDevOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [importStatus, setImportStatus] = useState<null | "importing" | "done" | "error">(null);
-  const [importResult, setImportResult] = useState<{ imported: number; skipped: number } | null>(null);
+  const [importResult, setImportResult] = useState<{ imported: number; skipped: number; layersDropped: number } | null>(null);
   const [importError, setImportError] = useState<string | null>(null);
   const [imageImportStatus, setImageImportStatus] = useState<null | "importing" | "done" | "error">(null);
   const [imageImportResult, setImageImportResult] = useState<{ imported: number; failed: number } | null>(null);
@@ -98,14 +98,14 @@ export default function SettingsModal() {
         body: file,
         headers: { "Content-Type": "application/zip" },
       });
-      const data = await res.json().catch(() => ({})) as { imported?: number; skipped?: number; error?: string };
+      const data = await res.json().catch(() => ({})) as { imported?: number; skipped?: number; layersDropped?: number; error?: string };
       if (!res.ok) {
         setImportError(data.error ?? "Import failed");
         setImportStatus("error");
         setTimeout(() => { setImportStatus(null); setImportError(null); }, 5000);
         return;
       }
-      setImportResult({ imported: data.imported ?? 0, skipped: data.skipped ?? 0 });
+      setImportResult({ imported: data.imported ?? 0, skipped: data.skipped ?? 0, layersDropped: data.layersDropped ?? 0 });
       setImportStatus("done");
       setTimeout(() => window.location.reload(), 2000);
     } catch {
@@ -319,6 +319,9 @@ export default function SettingsModal() {
               )}
               {importStatus === "done" && importResult && importResult.skipped > 0 && (
                 <p className="text-xs text-text-secondary/75 mt-2">{importResult.skipped} image{importResult.skipped !== 1 ? "s" : ""} could not be imported.</p>
+              )}
+              {importStatus === "done" && importResult && importResult.layersDropped > 0 && (
+                <p className="text-xs text-text-secondary/75 mt-2">{importResult.layersDropped} layer split{importResult.layersDropped !== 1 ? "s were" : " was"} restored as {importResult.layersDropped !== 1 ? "plain pictures" : "a plain picture"}: the layer files were missing from the backup.</p>
               )}
               {!importStatus && <p className="text-xs text-text-secondary/75 mt-2">Export your full library as a ZIP and restore it on any instance. Max 1 GB.</p>}
 

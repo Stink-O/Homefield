@@ -15,13 +15,15 @@ interface ZoomModalProps {
   sidebar?: React.ReactNode;
   zIndex?: number;
   imageId?: string;
+  /** Draw a checkerboard behind the picture so see-through areas read as such. */
+  transparent?: boolean;
 }
 
 // Easing for zoom: smooth ease-out quart — feels like maps/Figma
 const ZOOM_EASE: [number, number, number, number] = [0.25, 1, 0.5, 1];
 const ZOOM_DURATION = 0.12;
 
-export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, sidebar, zIndex = 400, imageId }: ZoomModalProps) {
+export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, sidebar, zIndex = 400, imageId, transparent }: ZoomModalProps) {
   // isZoomed is React state only for UI (cursor style, draggable, caption bar visibility).
   // Zoom % text is written directly to zoomPctRef — no re-render per frame during zoom.
   const [isZoomed, setIsZoomed] = useState(false);
@@ -287,6 +289,7 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
             src={imgSrc}
             alt={alt}
             draggable={!isZoomed}
+            className={transparent ? "checkerboard" : undefined}
             onMouseDown={isZoomed ? handleMouseDown : undefined}
             onDoubleClick={(e) => { e.stopPropagation(); reset(true); }}
             onClick={(e) => e.stopPropagation()}

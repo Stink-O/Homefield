@@ -220,7 +220,7 @@ function ImageCard({ image, index, onPromptSelect, onRestore, onReference, isSel
         onClick={handleCardClick}
       >
         {!thumbFailed && thumbSrc ? (
-          <img src={thumbSrc} alt={image.prompt} className="block h-full w-full object-cover" draggable={false}
+          <img src={thumbSrc} alt={image.prompt} className={`block h-full w-full object-cover ${image.thumbnailUrl?.includes(".thumb.webp") ? "checkerboard" : ""}`} draggable={false}
             onError={handleThumbError}
           />
         ) : (

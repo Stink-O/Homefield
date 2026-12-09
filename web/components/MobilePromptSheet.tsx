@@ -12,6 +12,7 @@ import { MODEL_IMAGE_LIMITS, SEARCH_GROUNDING_MODELS, MAX_PROMPT_LENGTH, PROMPT_
 import { saveDraftImages, loadDraftImages } from "@/lib/storage";
 import { useSheetKeyboard, SheetKeyboardDebug } from "@/lib/hooks/useSheetKeyboard";
 import ModelToggle from "./ModelToggle";
+import ModelOptions from "./ModelOptions";
 import AspectRatioSelector from "./AspectRatioSelector";
 import QualitySelector from "./QualitySelector";
 import BatchSizeSelector from "./BatchSizeSelector";
@@ -436,6 +437,10 @@ export default function MobilePromptSheet({
                   >
                     <Trash2 size={14} />
                   </button>
+                </div>
+
+                <div className="flex items-center gap-2 mb-3 empty:hidden">
+                  <ModelOptions />
                 </div>
 
                 {/* Aspect + quality + batch — left aligned, above generate */}

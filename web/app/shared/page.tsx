@@ -247,7 +247,9 @@ export default function SharedSpacePage() {
         controller.signal, params.searchGrounding,
         undefined, // workspaceId — not used in shared space
         true, // isShared
-        params.selectedAspectRatio
+        params.selectedAspectRatio,
+        undefined, // onJobId
+        { thinkingLevel: state.thinkingLevel, transparentBackground: state.transparentBackground },
       );
       // SSE delivers the image to all clients in real-time. Add it here as a
       // fallback so the generating user always sees their result even if the
@@ -293,7 +295,7 @@ export default function SharedSpacePage() {
         setPending((prev) => prev.filter((p) => p.id !== pendingId));
       }
     }
-  }, [session?.user?.id, session?.user?.name]);
+  }, [session?.user?.id, session?.user?.name, state.thinkingLevel, state.transparentBackground]);
 
   const MAX_CONCURRENT = 8;
 

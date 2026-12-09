@@ -19,6 +19,7 @@ export interface Workspace {
 // Per Google Vertex AI docs: both Gemini image generation models support up to 14 reference images,
 // 7 MB max per image (inline data).
 export const MODEL_IMAGE_LIMITS: Record<ModelId, number> = {
+  "gemini-nano-banana-3": 14,
   "gemini-nano-banana-2.1": 14,
   "gemini-3.1-flash-image": 14,
   "gemini-3-pro-image": 14,
@@ -60,6 +61,7 @@ export type ImageOrigin = "user" | "agent";
 export type GeneratedImageMeta = Omit<GeneratedImage, "base64">;
 
 export type ModelId =
+  | "gemini-nano-banana-3"
   | "gemini-nano-banana-2.1"
   | "gemini-3.1-flash-image"
   | "gemini-3-pro-image"
@@ -84,10 +86,16 @@ export interface ModelOption {
 
 export const MODELS: ModelOption[] = [
   {
+    id: "gemini-nano-banana-3",
+    label: "Nano Banana 3",
+    shortLabel: "NB3",
+    description: "Newest model, with transparency, thinking and editing tools",
+  },
+  {
     id: "gemini-nano-banana-2.1",
     label: "Nano Banana 2.1",
     shortLabel: "NB2.1",
-    description: "Newest Flash model — successor to Nano Banana 2",
+    description: "Flash model, successor to Nano Banana 2",
   },
   {
     id: "gemini-3.1-flash-image",
@@ -120,15 +128,24 @@ export type AspectRatio =
   | "5:4"
   | "9:16"
   | "16:9"
-  | "21:9";
+  | "21:9"
+  | "1:4"
+  | "4:1"
+  | "1:8"
+  | "8:1";
 
 export const ASPECT_RATIOS: AspectRatio[] = [
   "Auto", "1:1", "3:4", "4:3", "2:3", "3:2",
   "9:16", "16:9", "5:4", "4:5", "21:9",
 ];
 
-// Both models support the same confirmed-working set.
+// The extra-tall and extra-wide ratios only some models accept. Kept out of
+// ASPECT_RATIOS, which is also what "Auto" snaps a reference image to.
+export const EXTENDED_ASPECT_RATIOS: AspectRatio[] = ["1:4", "4:1", "1:8", "8:1"];
+export const ALL_ASPECT_RATIOS: AspectRatio[] = [...ASPECT_RATIOS, ...EXTENDED_ASPECT_RATIOS];
+
 export const MODEL_ASPECT_RATIOS: Record<ModelId, AspectRatio[]> = {
+  "gemini-nano-banana-3": ALL_ASPECT_RATIOS,
   "gemini-nano-banana-2.1": [
     "Auto", "1:1", "3:4", "4:3", "2:3", "3:2",
     "9:16", "16:9", "5:4", "4:5", "21:9",
@@ -157,6 +174,9 @@ export const QUALITIES: { id: Quality; label: string }[] = [
 ];
 
 export const MODEL_QUALITIES: Record<ModelId, Quality[]> = {
+  // The model also offers 8K. Not listed: a single 8K PNG can pass 150 MB, far
+  // more than this app's in-memory pipeline and gallery are built for.
+  "gemini-nano-banana-3": ["1K", "2K", "4K"],
   // 2.1 dropped the 512 tier that Nano Banana 2 had.
   "gemini-nano-banana-2.1": ["1K", "2K", "4K"],
   "gemini-3.1-flash-image": ["512", "1K", "2K", "4K"],
@@ -167,9 +187,42 @@ export const MODEL_QUALITIES: Record<ModelId, Quality[]> = {
 
 // Models that accept Google Search grounding (tools: [{ googleSearch: {} }]).
 export const SEARCH_GROUNDING_MODELS: ReadonlySet<ModelId> = new Set<ModelId>([
+  "gemini-nano-banana-3",
   "gemini-nano-banana-2.1",
   "gemini-3.1-flash-image",
 ]);
+
+export type ThinkingLevel = "MINIMAL" | "MEDIUM" | "HIGH";
+
+export const THINKING_LEVELS: { id: ThinkingLevel; label: string }[] = [
+  { id: "MINIMAL", label: "Fast" },
+  { id: "MEDIUM", label: "Balanced" },
+  { id: "HIGH", label: "Deep" },
+];
+
+/** Models that let the caller choose how long to think before drawing. */
+export const THINKING_MODELS: ReadonlySet<ModelId> = new Set<ModelId>(["gemini-nano-banana-3"]);
+/** Models that can return a transparent background. */
+export const TRANSPARENCY_MODELS: ReadonlySet<ModelId> = new Set<ModelId>(["gemini-nano-banana-3"]);
+
+/** The model behind the tools that act on an existing image. */
+export const IMAGE_TOOLS_MODEL: ModelId = "gemini-nano-banana-3";
+
+export type ImageTool =
+  | { kind: "upscale"; size: "2K" | "4K" }
+  /** mask is a base64 PNG: white marks what may change, black is kept. */
+  | { kind: "edit-area"; mask: string }
+  | { kind: "layers" }
+  | { kind: "svg" };
+
+export type ImageToolRequest = ImageTool & { sourceImageId: string };
+
+/** Generation settings beyond the ones every model shares. */
+export interface GenerationExtras {
+  thinkingLevel?: ThinkingLevel;
+  transparentBackground?: boolean;
+  tool?: ImageToolRequest;
+}
 
 export type BatchSize = 1 | 2 | 3 | 4;
 
@@ -204,6 +257,10 @@ export function getAspectDimensions(ratio: AspectRatio): {
     case "5:4":   return { width: 1152, height: 918 };
     case "4:5":   return { width: 918,  height: 1152 };
     case "21:9":  return { width: 1536, height: 672 };
+    case "1:4":   return { width: 512,  height: 2048 };
+    case "4:1":   return { width: 2048, height: 512 };
+    case "1:8":   return { width: 362,  height: 2896 };
+    case "8:1":   return { width: 2896, height: 362 };
     default:      return { width: 1024, height: 1024 };
   }
 }

@@ -5,7 +5,8 @@
 // retry/backoff policy and the request shapes. Behaviour is unchanged.
 
 import { ServiceAccount, getAccessToken } from "@/lib/vertexAuth";
-import { AttachedImage } from "@/lib/types";
+import { IMAGE_TOOLS_MODEL } from "@/lib/types";
+import { buildGeminiBody, readImageParts, type GeminiImage, type GeminiImageInput, type GeminiPart } from "./geminiRequest";
 
 // Credentials are resolved per request (encrypted DB value first, then env var)
 // so an admin can add or change the key from the web UI without a restart. See
@@ -78,17 +79,20 @@ function backoffMs(attempt: number, status: number): number {
 
 // How long to wait for a single Vertex AI response before giving up
 const VERTEX_TIMEOUT_MS = 180_000;
+// Nano Banana 3's upscaling, layering and SVG work can take minutes. Node's own
+// fetch gives up at 300s, so this cannot usefully be longer.
+const LONG_TIMEOUT_MS = 300_000;
 
 // Fallback region used when the global endpoint exhausts retries on 429 or 5xx.
 // us-east4 has an independent quota pool from us-central1.
 const FALLBACK_REGION = "us-east4";
 
-async function fetchWithRetry(url: string, options: RequestInit, cancelSignal?: AbortSignal): Promise<Response> {
+async function fetchWithRetry(url: string, options: RequestInit, cancelSignal?: AbortSignal, timeoutMs = VERTEX_TIMEOUT_MS): Promise<Response> {
   let attempt = 0;
   while (true) {
     if (cancelSignal?.aborted) throw new Error("Cancelled");
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), VERTEX_TIMEOUT_MS);
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
     // Forward cancellation to the inner abort controller
     const onCancel = () => controller.abort();
     cancelSignal?.addEventListener("abort", onCancel, { once: true });
@@ -100,7 +104,7 @@ async function fetchWithRetry(url: string, options: RequestInit, cancelSignal?: 
       cancelSignal?.removeEventListener("abort", onCancel);
       if (err instanceof Error && err.name === "AbortError") {
         if (cancelSignal?.aborted) throw new Error("Cancelled");
-        throw new Error(`Vertex AI request timed out after ${VERTEX_TIMEOUT_MS / 1000}s`);
+        throw new Error(`Vertex AI request timed out after ${timeoutMs / 1000}s`);
       }
       throw err;
     }
@@ -192,10 +196,9 @@ export async function callImagen(
   return { base64: prediction.bytesBase64Encoded, mimeType: prediction.mimeType || "image/png" };
 }
 
-type GeminiStreamPart = { text?: string; inlineData?: { mimeType: string; data: string } };
 type GeminiStreamChunk = {
   candidates?: Array<{
-    content?: { parts?: GeminiStreamPart[] };
+    content?: { parts?: GeminiPart[] };
     finishReason?: string;
     safetyRatings?: unknown;
     groundingMetadata?: unknown;
@@ -209,7 +212,7 @@ type GeminiStreamChunk = {
 // so the rest of callGemini can parse it identically.
 // Falls back to NDJSON (one object per line) in case the format varies.
 function mergeStreamChunks(text: string): GeminiStreamChunk {
-  const parts: GeminiStreamPart[] = [];
+  const parts: GeminiPart[] = [];
   let finishReason: string | undefined;
   let safetyRatings: unknown;
   let groundingMetadata: unknown;
@@ -243,17 +246,21 @@ function mergeStreamChunks(text: string): GeminiStreamChunk {
   return { candidates: [{ content: { parts }, finishReason, safetyRatings, groundingMetadata }], promptFeedback };
 }
 
+export interface GeminiResult extends GeminiImage {
+  grounded?: boolean;
+  /** Images after the first: the further layers of a layer split. */
+  extras?: GeminiImage[];
+  /** Base64 SVG file, from SVG layering only. */
+  svg?: string;
+}
+
 // R1: Token is fetched inside the function just before the Vertex AI call.
 export async function callGemini(
   sa: ServiceAccount,
   model: string,
-  prompt: string,
-  aspectRatio: string,
-  images?: AttachedImage[],
-  quality?: string,
-  searchGrounding?: boolean,
+  input: GeminiImageInput,
   cancelSignal?: AbortSignal
-): Promise<{ base64: string; mimeType: string; grounded?: boolean }> {
+): Promise<GeminiResult> {
   const accessToken = await getAccessToken(sa);
   // Gemini image models are only available via the global endpoint — regional
   // endpoints (e.g. us-east4) return 404. Use fetchWithRetry directly so 429s are
@@ -261,43 +268,20 @@ export async function callGemini(
   // regional fallback that will always fail.
   // 2K/4K: generateContent silently ignores imageConfig.imageSize on the Flash model;
   // streamGenerateContent honours it correctly (confirmed workaround for GA endpoint).
-  const useStream = quality === "2K" || quality === "4K";
+  // Layer splitting and SVG return several parts and use the plain call.
+  const streamable = !input.tool || input.tool.kind === "upscale";
+  const useStream = streamable && (input.quality === "2K" || input.quality === "4K");
   const globalUrl = `https://aiplatform.googleapis.com/v1/projects/${sa.project_id}/locations/global/publishers/google/models/${model}:${useStream ? "streamGenerateContent" : "generateContent"}`;
 
-  const parts: Array<{ text?: string; inlineData?: { mimeType: string; data: string } }> = [];
-  // Instruction before image: Gemini enters edit/transform mode more reliably when
-  // the text instruction comes first, then the reference image(s) to apply it to.
-  parts.push({ text: prompt });
-  if (images && images.length > 0) {
-    for (const img of images) {
-      parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } });
-    }
-  }
-
-  const body = {
-    contents: [{ role: "user", parts }],
-    ...(searchGrounding && { tools: [{ googleSearch: {} }] }),
-    generationConfig: {
-      responseModalities: ["TEXT", "IMAGE"],
-      ...((aspectRatio && aspectRatio !== "Auto") || quality
-        ? {
-          imageConfig: {
-            ...(aspectRatio && aspectRatio !== "Auto" && { aspectRatio }),
-            ...(quality && { imageSize: quality }),
-          }
-        }
-        : {}),
-    },
-  };
   const res = await fetchWithRetry(globalUrl, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify(body),
-  }, cancelSignal);
+    body: JSON.stringify(buildGeminiBody(input)),
+  }, cancelSignal, model === IMAGE_TOOLS_MODEL ? LONG_TIMEOUT_MS : VERTEX_TIMEOUT_MS);
   // R2: Parse response — streaming (NDJSON) path for 2K/4K, JSON for everything else.
   let data: {
     candidates?: Array<{
-      content?: { parts?: Array<Record<string, unknown>> };
+      content?: { parts?: GeminiPart[] };
       finishReason?: string;
       safetyRatings?: unknown;
       groundingMetadata?: unknown;
@@ -327,20 +311,21 @@ export async function callGemini(
   }
   const candidate = data.candidates?.[0];
   const responseParts = candidate?.content?.parts;
-  const imagePart = responseParts?.find((p: { inlineData?: { mimeType: string; data: string } }) => p.inlineData);
-  if (!imagePart?.inlineData) {
+  const { images, svg } = readImageParts(responseParts);
+  if (images.length === 0) {
     // Diagnostic: log the full response so we can see what the API actually returned
     console.error("[HomeField] callGemini — no image in response. Full response:", JSON.stringify({
       candidateCount: data.candidates?.length ?? 0,
       finishReason: candidate?.finishReason,
       promptFeedback: data.promptFeedback,
       safetyRatings: candidate?.safetyRatings,
-      partTypes: responseParts?.map((p: Record<string, unknown>) => Object.keys(p)),
-      textParts: responseParts?.filter((p: { text?: string }) => p.text).map((p: { text?: string }) => p.text?.slice(0, 200)),
+      partTypes: responseParts?.map((p) => Object.keys(p)),
+      textParts: responseParts?.filter((p) => p.text).map((p) => p.text?.slice(0, 200)),
     }));
     throw new Error("No image in response");
   }
   const grounded = !!(candidate?.groundingMetadata);
-  return { base64: (imagePart.inlineData as { mimeType: string; data: string }).data, mimeType: (imagePart.inlineData as { mimeType: string; data: string }).mimeType, grounded };
+  const [first, ...rest] = images;
+  return { ...first, grounded, svg, extras: input.tool?.kind === "layers" ? rest : undefined };
 }
 

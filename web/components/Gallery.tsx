@@ -11,7 +11,7 @@ import GalleryLightbox from "./gallery/GalleryLightbox";
 import GalleryEmptyState from "./gallery/GalleryEmptyState";
 import ScrollTopButton from "./gallery/ScrollTopButton";
 import { SPACING, computeRowLayout, type GalleryPhoto } from "./gallery/rowLayout";
-import { ROW_CONFIGS, getAspectDimensions, type AspectRatio, type GeneratedImageMeta } from "@/lib/types";
+import { ROW_CONFIGS, getAspectDimensions, type AspectRatio, type GeneratedImageMeta, type ImageTool } from "@/lib/types";
 import { deleteFromHistory } from "@/lib/storage";
 
 interface PendingGeneration {
@@ -44,11 +44,12 @@ interface GalleryProps {
   onBatchMoveTo?: (ids: string[], targetWorkspaceId: string) => void;
   onCancel?: (pendingId: string) => void;
   onRetry?: (pendingId: string) => void;
+  onImageTool?: (image: GeneratedImageMeta, tool: ImageTool, prompt: string) => void;
 }
 
 
 
-export default memo(function Gallery({ pending, onPromptSelect, onRestore, onReference, onBatchDelete, onBatchDownload, onBatchModeChange, onBatchCopyTo, onBatchMoveTo, onCancel, onRetry }: GalleryProps) {
+export default memo(function Gallery({ pending, onPromptSelect, onRestore, onReference, onBatchDelete, onBatchDownload, onBatchModeChange, onBatchCopyTo, onBatchMoveTo, onCancel, onRetry, onImageTool }: GalleryProps) {
   const { state, dispatch, loadMoreHistory } = useApp();
   // When the media-key bar is docked under the header, push gallery content down
   // by its height so it isn't overlapped. Kept in sync with MediaKeyBanner.
@@ -468,6 +469,7 @@ export default memo(function Gallery({ pending, onPromptSelect, onRestore, onRef
             onReference={onReference}
             onPromptSelect={onPromptSelect}
             onDelete={handleLightboxDelete}
+            onImageTool={onImageTool}
           />
         )}
       </AnimatePresence>

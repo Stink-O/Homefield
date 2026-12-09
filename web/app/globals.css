@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Behind images with a transparent background */
+.checkerboard {
+  background-image: conic-gradient(#3f3f3f 25%, #2b2b2b 0 50%, #3f3f3f 0 75%, #2b2b2b 0);
+  background-size: 20px 20px;
+}
+
 /* Hide hover-only UI elements (card overlay buttons) on touch devices */
 @media (pointer: coarse) {
   [data-hover-only] {

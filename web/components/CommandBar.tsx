@@ -10,6 +10,7 @@ import { useApp } from "@/contexts/AppContext";
 import { MODEL_IMAGE_LIMITS, SEARCH_GROUNDING_MODELS, MAX_PROMPT_LENGTH, PROMPT_COUNTER_THRESHOLD, type AttachedImage } from "@/lib/types";
 import { saveDraftImages, loadDraftImages } from "@/lib/storage";
 import ModelToggle from "./ModelToggle";
+import ModelOptions from "./ModelOptions";
 import AspectRatioSelector from "./AspectRatioSelector";
 import QualitySelector from "./QualitySelector";
 import BatchSizeSelector from "./BatchSizeSelector";
@@ -491,7 +492,7 @@ export default function CommandBar({ onGenerate, promptRef, restoreRef, addImage
             )}
 
             <div className="mt-3 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
+              <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                 <ModelToggle />
                 <div className="h-5 w-px bg-white/10" />
                 <AspectRatioSelector />
@@ -517,6 +518,7 @@ export default function CommandBar({ onGenerate, promptRef, restoreRef, addImage
                     </Tooltip>
                   </>
                 )}
+                <ModelOptions />
               </div>
               <input
                 ref={fileInputRef}

@@ -1,4 +1,4 @@
-import type { ModelId, AspectRatio, Quality, AttachedImage } from "./types";
+import type { ModelId, AspectRatio, Quality, AttachedImage, GenerationExtras } from "./types";
 
 export interface PendingJobEntry {
   jobId: string;
@@ -47,6 +47,8 @@ export function getPendingJobs(): PendingJobEntry[] {
 }
 
 export interface FailedJobEntry {
+  /** Kept so Retry sends the same settings and tool again. */
+  extras?: GenerationExtras;
   id: string;
   prompt: string;
   model: ModelId;

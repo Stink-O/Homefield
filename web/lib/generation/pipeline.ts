@@ -9,17 +9,20 @@
 // has been validated, scopes and spend ceilings have been enforced, and the job
 // has been registered.
 
+import crypto from "crypto";
 import { ServiceAccount } from "@/lib/vertexAuth";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { images, workspaces } from "@/lib/db/schema";
-import { saveImageFile, saveReferenceImages, deleteImageFile, deleteReferenceImages } from "@/lib/fileStorage";
+import { saveImageFile, saveReferenceImages, saveSvgFile, deleteImageFile, deleteReferenceImages } from "@/lib/fileStorage";
 import { resolveJob, failJob, unregisterJobAbort } from "@/lib/jobs";
 import { broadcastShared, broadcastSharedPendingEnd } from "@/lib/sharedBroadcast";
 import { broadcastImage, broadcastPendingEnd, broadcastPendingProcessing } from "@/lib/imageBroadcast";
 import { clearSharedPending } from "@/lib/sharedPending";
-import { callReplicate } from "@/lib/replicate";
-import { acquireVertexSlot, drainVertexQueue, callGemini, callImagen } from "./vertex";
+import { callReplicate, isOnReplicate } from "@/lib/replicate";
+import { acquireVertexSlot, drainVertexQueue, callGemini, callImagen, type GeminiResult } from "./vertex";
+import type { GeminiImageInput, GeminiTool } from "./geminiRequest";
+import type { ThinkingLevel } from "@/lib/types";
 import type { AgentProvenance } from "@/lib/agent/contract";
 
 export interface GenerationJobParams {
@@ -42,6 +45,10 @@ export interface GenerationJobParams {
   selectedAspectRatio: string;
   quality?: string;
   searchGrounding?: boolean;
+  thinkingLevel?: ThinkingLevel;
+  transparentBackground?: boolean;
+  /** An operation on an existing image, which is then referenceImages[0]. */
+  tool?: GeminiTool;
   /** Already ownership-checked. Null means the user's Main workspace. */
   workspaceId: string | null;
   referenceImages?: { base64: string; mimeType: string }[];
@@ -62,6 +69,7 @@ export async function runGenerationJob(params: GenerationJobParams): Promise<voi
   const {
     jobId, imageId, userId, username, prompt, model: selectedModel,
     aspectRatio: requestedAspectRatio, selectedAspectRatio, quality, searchGrounding,
+    thinkingLevel, transparentBackground, tool,
     workspaceId, referenceImages: validatedRefImages, isShared, sa,
     provenance, cancelSignal,
   } = params;
@@ -82,8 +90,12 @@ export async function runGenerationJob(params: GenerationJobParams): Promise<voi
           : "no ref images"}`
       );
 
-      let result: { base64: string; mimeType: string; grounded?: boolean };
-      const useReplicate = process.env.GENERATION_PROVIDER === "replicate" && isGemini;
+      let result: GeminiResult;
+      const useReplicate = process.env.GENERATION_PROVIDER === "replicate" && isGemini && !tool && isOnReplicate(selectedModel);
+      const geminiInput: GeminiImageInput = {
+        prompt, aspectRatio: apiAspectRatio, images: validatedRefImages, quality, searchGrounding,
+        thinkingLevel, transparentBackground, tool,
+      };
 
       if (useReplicate) {
         try {
@@ -104,7 +116,7 @@ export async function runGenerationJob(params: GenerationJobParams): Promise<voi
           console.warn(`[HomeField] ${jobId.slice(0, 8)} Replicate failed, falling back to Vertex AI:`, replicateErr instanceof Error ? replicateErr.message : replicateErr);
           const releaseSlot = await acquireVertexSlot();
           try {
-            result = await callGemini(sa, selectedModel, prompt as string, apiAspectRatio, validatedRefImages, quality as string | undefined, searchGrounding as boolean | undefined, cancelSignal);
+            result = await callGemini(sa, selectedModel, geminiInput, cancelSignal);
           } finally {
             releaseSlot();
           }
@@ -117,7 +129,7 @@ export async function runGenerationJob(params: GenerationJobParams): Promise<voi
         const releaseSlot = await acquireVertexSlot();
         try {
           result = isGemini
-            ? await callGemini(sa, selectedModel, prompt as string, apiAspectRatio, validatedRefImages, quality as string | undefined, searchGrounding as boolean | undefined, cancelSignal)
+            ? await callGemini(sa, selectedModel, geminiInput, cancelSignal)
             // Imagen takes the concrete ratio, not "Auto" — vertex.ts omits the
             // parameter entirely for "Auto", which is right for Gemini and wrong here.
             : await callImagen(sa, selectedModel, prompt as string, aspectRatio, cancelSignal);
@@ -126,14 +138,19 @@ export async function runGenerationJob(params: GenerationJobParams): Promise<voi
         }
       }
 
-      // Save image to disk and generate thumbnail
+      if (tool?.kind === "svg" && !result.svg) {
+        throw new Error("The model did not return an SVG. Please try again.");
+      }
+
+      // A layer split returns several images; everything else returns one.
+      const outputs = [{ base64: result.base64, mimeType: result.mimeType }, ...(result.extras ?? [])];
       const ownerId = isShared ? "shared" : userId;
-      const { filePath, thumbnailPath, width, height } = await saveImageFile(ownerId, imageId, result.base64, result.mimeType);
+      // Saved once and listed on every output row: deletes are reference counted.
       const refPaths = validatedRefImages && validatedRefImages.length > 0
         ? await saveReferenceImages(ownerId, imageId, validatedRefImages)
         : [];
-      const thumbnailUrl = `/api/files/${thumbnailPath}`;
-      const timestamp = Date.now();
+      const referenceImageDataUrls = refPaths.length > 0 ? refPaths.map((p) => `/api/files/${p}`) : undefined;
+      const startedSaving = Date.now();
 
       // Ownership was validated before generation started, but a workspace can
       // be deleted while a generation is in flight. The foreign key would then
@@ -153,78 +170,97 @@ export async function runGenerationJob(params: GenerationJobParams): Promise<voi
         }
       }
 
-      // Persist to database — if this fails, clean up saved files to prevent orphans on disk
-      try {
-        await db.insert(images).values({
-          id: imageId,
-          userId,
-          workspaceId: isShared ? null : resolvedWorkspaceId,
-          prompt,
-          model: selectedModel,
-          aspectRatio,
-          selectedAspectRatio: selectedAspectRatio ?? requestedAspectRatio ?? "Auto",
-          quality: quality ?? null,
-          width,
-          height,
-          filePath,
-          thumbnailPath,
-          mimeType: result.mimeType,
-          timestamp,
-          isShared: isShared ?? false,
-          searchGrounding: result.grounded ?? false,
-          referenceImagePaths: refPaths.length > 0 ? JSON.stringify(refPaths) : null,
-          ...(provenance ?? {}),
-        });
-      } catch (dbErr) {
-        await deleteImageFile(filePath, thumbnailPath).catch(() => {});
-        if (refPaths.length > 0) await deleteReferenceImages(ownerId, imageId).catch(() => {});
-        throw dbErr;
-      }
+      const saveOutput = async (output: { base64: string; mimeType: string }, index: number) => {
+        const id = index === 0 ? imageId : crypto.randomUUID();
+        const rowPrompt = outputs.length > 1 ? `Layer ${index + 1} of ${outputs.length}: ${prompt}` : prompt;
+        const { filePath, thumbnailPath, width, height } = await saveImageFile(ownerId, id, output.base64, output.mimeType);
+        const thumbnailUrl = `/api/files/${thumbnailPath}`;
+        // Counting down keeps layers in order in a newest-first gallery.
+        const timestamp = startedSaving - index;
 
-      // Broadcast to shared gallery subscribers if this is a shared generation
-      if (isShared) {
-        broadcastShared({
-          id: imageId,
-          jobId,
-          userId,
-          username,
-          prompt,
-          model: selectedModel,
-          aspectRatio,
-          quality: quality ?? null,
-          width,
-          height,
-          thumbnailUrl,
-          timestamp,
-          referenceImageDataUrls: refPaths.length > 0 ? refPaths.map((p) => `/api/files/${p}`) : undefined,
-        });
-      }
+        // Persist to database — if this fails, clean up saved files to prevent orphans on disk
+        try {
+          if (result.svg && index === 0) await saveSvgFile(filePath, result.svg);
+          await db.insert(images).values({
+            id,
+            userId,
+            workspaceId: isShared ? null : resolvedWorkspaceId,
+            prompt: rowPrompt,
+            model: selectedModel,
+            aspectRatio,
+            selectedAspectRatio: selectedAspectRatio ?? requestedAspectRatio ?? "Auto",
+            quality: quality ?? null,
+            width,
+            height,
+            filePath,
+            thumbnailPath,
+            mimeType: output.mimeType,
+            timestamp,
+            isShared: isShared ?? false,
+            searchGrounding: result.grounded ?? false,
+            referenceImagePaths: refPaths.length > 0 ? JSON.stringify(refPaths) : null,
+            ...(provenance ?? {}),
+          });
+        } catch (dbErr) {
+          await deleteImageFile(filePath, thumbnailPath).catch(() => {});
+          if (refPaths.length > 0 && index === 0) await deleteReferenceImages(ownerId, imageId).catch(() => {});
+          throw dbErr;
+        }
 
-      resolveJob(jobId, { imageId, thumbnailUrl, width, height, mimeType: result.mimeType, grounded: result.grounded, referenceImagePaths: refPaths.length > 0 ? refPaths : undefined });
+        // Broadcast to shared gallery subscribers if this is a shared generation
+        if (isShared) {
+          broadcastShared({
+            id,
+            jobId,
+            userId,
+            username,
+            prompt: rowPrompt,
+            model: selectedModel,
+            aspectRatio,
+            quality: quality ?? null,
+            width,
+            height,
+            thumbnailUrl,
+            timestamp,
+            referenceImageDataUrls,
+          });
+        }
 
-      // Broadcast to all devices logged in as this user so they update in real-time.
-      if (!isShared) {
-        broadcastImage(userId, {
-          id: imageId,
-          jobId,
-          userId,
-          workspaceId: resolvedWorkspaceId,
-          prompt,
-          model: selectedModel,
-          aspectRatio,
-          selectedAspectRatio: selectedAspectRatio ?? requestedAspectRatio ?? "Auto",
-          quality: quality ?? null,
-          width,
-          height,
-          thumbnailUrl,
-          mimeType: result.mimeType,
-          timestamp,
-          searchGrounding: result.grounded ?? false,
-          referenceImageDataUrls: refPaths.length > 0 ? refPaths.map((p) => `/api/files/${p}`) : undefined,
-          origin: provenance ? "agent" : "user",
-          agentKeyId: provenance?.agentKeyId ?? null,
-          agentLabel: provenance?.agentLabel ?? null,
-        });
+        if (index === 0) {
+          resolveJob(jobId, { imageId: id, thumbnailUrl, width, height, mimeType: output.mimeType, grounded: result.grounded, referenceImagePaths: refPaths.length > 0 ? refPaths : undefined });
+        }
+
+        // Broadcast to all devices logged in as this user so they update in real-time.
+        if (!isShared) {
+          broadcastImage(userId, {
+            id,
+            jobId,
+            userId,
+            workspaceId: resolvedWorkspaceId,
+            prompt: rowPrompt,
+            model: selectedModel,
+            aspectRatio,
+            selectedAspectRatio: selectedAspectRatio ?? requestedAspectRatio ?? "Auto",
+            quality: quality ?? null,
+            width,
+            height,
+            thumbnailUrl,
+            mimeType: output.mimeType,
+            timestamp,
+            searchGrounding: result.grounded ?? false,
+            referenceImageDataUrls,
+            origin: provenance ? "agent" : "user",
+            agentKeyId: provenance?.agentKeyId ?? null,
+            agentLabel: provenance?.agentLabel ?? null,
+          });
+        }
+      };
+
+      await saveOutput(outputs[0], 0);
+      // The first image is delivered. Losing a further layer must not turn the
+      // whole job into a failure.
+      for (let i = 1; i < outputs.length; i++) {
+        await saveOutput(outputs[i], i).catch((err) => console.error(`[HomeField] ${jobId.slice(0, 8)} layer ${i + 1} was not saved:`, err));
       }
     } catch (err) {
       const message = err instanceof Error ? err.message : "Internal error";

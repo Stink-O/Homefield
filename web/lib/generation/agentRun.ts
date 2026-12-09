@@ -19,7 +19,7 @@ import { broadcastPendingStart } from "@/lib/imageBroadcast";
 import { resolveCredentialsForUser } from "@/lib/credentialStore";
 import { runGenerationJob } from "@/lib/generation/pipeline";
 import { provenanceFor, type AgentPrincipal } from "@/lib/agent/contract";
-import type { AspectRatio, ModelId, Quality } from "@/lib/types";
+import type { AspectRatio, ModelId, Quality, ThinkingLevel } from "@/lib/types";
 
 export interface AgentGenerationRequest {
   principal: AgentPrincipal;
@@ -28,6 +28,8 @@ export interface AgentGenerationRequest {
   aspectRatio: AspectRatio;
   quality?: Quality;
   searchGrounding?: boolean;
+  thinkingLevel?: ThinkingLevel;
+  transparentBackground?: boolean;
   /** Resolved, ownership-checked workspace id, or null for the user's Main. */
   workspaceId: string | null;
   /** Reference images already decoded and downsampled below the inline ceiling. */
@@ -56,7 +58,7 @@ export class NoCredentialsError extends Error {
 export async function startAgentGeneration(
   req: AgentGenerationRequest,
 ): Promise<AgentGenerationHandle> {
-  const { principal, prompt, model, aspectRatio, quality, searchGrounding, workspaceId, referenceImages } = req;
+  const { principal, prompt, model, aspectRatio, quality, searchGrounding, thinkingLevel, transparentBackground, workspaceId, referenceImages } = req;
   const { userId } = principal;
 
   const credentials = resolveCredentialsForUser(userId);
@@ -106,6 +108,8 @@ export async function startAgentGeneration(
     selectedAspectRatio: aspectRatio,
     quality,
     searchGrounding,
+    thinkingLevel,
+    transparentBackground,
     workspaceId,
     referenceImages,
     // Agents can never publish to the shared feed as a side effect of

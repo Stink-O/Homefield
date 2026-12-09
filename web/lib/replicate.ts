@@ -5,6 +5,11 @@ const REPLICATE_MODEL_MAP: Record<string, string> = {
   "gemini-3-pro-image": "google/nano-banana-pro",
 };
 
+/** Models with a Replicate equivalent. The rest always run on Vertex. */
+export function isOnReplicate(model: string): boolean {
+  return model in REPLICATE_MODEL_MAP;
+}
+
 interface ReplicatePrediction {
   id: string;
   status: "starting" | "processing" | "succeeded" | "failed" | "canceled";

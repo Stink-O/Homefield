@@ -59,6 +59,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (q === "512" || q === "1K" || q === "2K" || q === "4K") {
       dispatch({ type: "SET_QUALITY", payload: q });
     }
+    const thinking = localStorage.getItem("thinkingLevel");
+    if (thinking === "MINIMAL" || thinking === "MEDIUM" || thinking === "HIGH") {
+      dispatch({ type: "SET_THINKING_LEVEL", payload: thinking });
+    }
   }, []);
 
   // Keep data-theme in sync when system preference changes (only when theme === "system")

@@ -1,4 +1,4 @@
-import { ModelId, AspectRatio, AttachedImage, Quality } from "./types";
+import { ModelId, AspectRatio, AttachedImage, Quality, IMAGE_TOOLS_MODEL, type GenerationExtras } from "./types";
 import { addPendingJob, removePendingJob, trimImagesForStorage } from "./pendingJobs";
 
 export interface GenerateResult {
@@ -23,10 +23,13 @@ export const pendingJobs = new Map<string, {
 // pending shimmer for generations that already have a local shimmer card.
 export const localJobIds = new Set<string>();
 
+// Nano Banana 3 may take five minutes for one call, plus time in the queue.
+const deadlineFor = (model?: ModelId) => (model === IMAGE_TOOLS_MODEL ? 420_000 : 210_000);
+
 // Waits for a job to complete. Registers in pendingJobs so the SSE stream in
 // AppContext can resolve it without any polling. A single one-shot fetch checks
 // whether the job already finished before the SSE reconnected (page reload case).
-function waitForJob(jobId: string, signal?: AbortSignal): Promise<GenerateResult> {
+function waitForJob(jobId: string, signal?: AbortSignal, model?: ModelId): Promise<GenerateResult> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
       reject(new DOMException("Aborted", "AbortError"));
@@ -53,7 +56,7 @@ function waitForJob(jobId: string, signal?: AbortSignal): Promise<GenerateResult
 
     deadlineHandle = setTimeout(() => {
       finish(() => reject(new Error("Generation timed out")));
-    }, 210_000);
+    }, deadlineFor(model));
 
     // Register so AppContext's SSE handler can resolve this promise
     pendingJobs.set(jobId, {
@@ -94,9 +97,9 @@ function waitForJob(jobId: string, signal?: AbortSignal): Promise<GenerateResult
 
 // Used by the orphan-recovery path in page.tsx to resume a job that survived a page refresh.
 // Mark the job as local so the pending_start SSE event doesn't add a duplicate remote shimmer.
-export function resumeJob(jobId: string, signal?: AbortSignal): Promise<GenerateResult> {
+export function resumeJob(jobId: string, signal?: AbortSignal, model?: ModelId): Promise<GenerateResult> {
   localJobIds.add(jobId);
-  return waitForJob(jobId, signal);
+  return waitForJob(jobId, signal, model);
 }
 
 export async function generateImage(
@@ -110,7 +113,8 @@ export async function generateImage(
   workspaceId?: string,
   isShared?: boolean,
   selectedAspectRatio?: AspectRatio,
-  onJobId?: (jobId: string) => void
+  onJobId?: (jobId: string) => void,
+  extras?: GenerationExtras
 ): Promise<GenerateResult> {
   // Generate a clientId and register it BEFORE the POST so that if the SSE
   // pending_start event arrives before the fetch response (common on localhost),
@@ -123,7 +127,7 @@ export async function generateImage(
     startRes = await fetch("/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ prompt, model, aspectRatio, selectedAspectRatio, images, quality, searchGrounding, workspaceId, isShared, clientId }),
+      body: JSON.stringify({ prompt, model, aspectRatio, selectedAspectRatio, images, quality, searchGrounding, workspaceId, isShared, clientId, ...extras }),
       signal,
     });
   } catch (err) {
@@ -153,7 +157,7 @@ export async function generateImage(
   });
 
   try {
-    const result = await waitForJob(jobId, signal);
+    const result = await waitForJob(jobId, signal, model);
     if (searchGrounding) {
       console.log("[HomeField] Search grounding:", result.grounded ? "active" : "not triggered");
     }

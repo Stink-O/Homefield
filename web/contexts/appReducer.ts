@@ -9,7 +9,7 @@
  * during render.
  */
 
-import { MODEL_QUALITIES, SEARCH_GROUNDING_MODELS, type GeneratedImageMeta, type ModelId, type AspectRatio, type Quality, type BatchSize, type RowHeightIndex, type Workspace } from "@/lib/types";
+import { MODEL_QUALITIES, MODEL_ASPECT_RATIOS, SEARCH_GROUNDING_MODELS, type ThinkingLevel, type GeneratedImageMeta, type ModelId, type AspectRatio, type Quality, type BatchSize, type RowHeightIndex, type Workspace } from "@/lib/types";
 import { resolveTheme, type AppState, type OriginFilter, type RemotePendingItem, type Theme } from "./appState";
 
 export type AppAction =
@@ -35,6 +35,8 @@ export type AppAction =
   | { type: "SET_THEME"; payload: Theme }
   | { type: "TOGGLE_SEARCH_GROUNDING" }
   | { type: "SET_SEARCH_GROUNDING"; payload: boolean }
+  | { type: "SET_THINKING_LEVEL"; payload: ThinkingLevel }
+  | { type: "TOGGLE_TRANSPARENT_BACKGROUND" }
   | { type: "SET_HISTORY_LOADING"; payload: boolean }
   | { type: "SET_ORIGIN_FILTER"; payload: OriginFilter }
   | { type: "ADD_REMOTE_PENDING"; payload: RemotePendingItem }
@@ -59,6 +61,8 @@ export function reducer(state: AppState, action: AppAction): AppState {
         ...state,
         selectedModel: action.payload,
         searchGrounding: SEARCH_GROUNDING_MODELS.has(action.payload) ? state.searchGrounding : false,
+        // A ratio the new model lacks would be refused by the server.
+        aspectRatio: MODEL_ASPECT_RATIOS[action.payload].includes(state.aspectRatio) ? state.aspectRatio : "Auto",
         quality,
       };
     }
@@ -144,6 +148,12 @@ export function reducer(state: AppState, action: AppAction): AppState {
       return { ...state, history: state.history.filter((img) => img.id !== action.payload) };
     case "REMOVE_MANY_FROM_VIEW":
       return { ...state, history: state.history.filter((img) => !action.payload.includes(img.id)) };
+    case "SET_THINKING_LEVEL":
+      localStorage.setItem("thinkingLevel", action.payload);
+      return { ...state, thinkingLevel: action.payload };
+    // Not persisted: a forgotten toggle should not cut out next week's images.
+    case "TOGGLE_TRANSPARENT_BACKGROUND":
+      return { ...state, transparentBackground: !state.transparentBackground };
     case "TOGGLE_SEARCH_GROUNDING":
       return { ...state, searchGrounding: !state.searchGrounding };
     case "SET_SEARCH_GROUNDING":

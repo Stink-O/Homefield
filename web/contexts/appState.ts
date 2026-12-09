@@ -17,6 +17,7 @@ import type {
   RowHeightIndex,
   Workspace,
   ImageOrigin,
+  ThinkingLevel,
 } from "@/lib/types";
 import { getLastWorkspaceId } from "@/lib/storage";
 
@@ -55,6 +56,8 @@ export interface AppState {
   currentWorkspaceId: string;
   theme: Theme;
   searchGrounding: boolean;
+  thinkingLevel: ThinkingLevel;
+  transparentBackground: boolean;
   historyLoading: boolean;
   historyHasMore: boolean;
   historyOldestTimestamp: number | undefined;
@@ -104,6 +107,8 @@ export const initialState: AppState = {
   currentWorkspaceId: getLastWorkspaceId(),
   theme: getInitialTheme(),
   searchGrounding: false,
+  thinkingLevel: "MEDIUM",
+  transparentBackground: false,
   historyLoading: true,
   historyHasMore: false,
   historyOldestTimestamp: undefined,

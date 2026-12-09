@@ -43,9 +43,10 @@ https://github.com/user-attachments/assets/69a89fee-0e56-4357-b8da-cdcc0def27c2
 
 ### Image generation
 
-- **Models:** Nano Banana 2 (fast) and Nano Banana Pro (flagship)
+- **Models:** Nano Banana 3, 2.1, 2, Pro and 2 Lite
+- **Nano Banana 3 extras:** transparent backgrounds, a thinking level, and tools on any image in your library: edit a painted area, upscale to 4K, split into layers, export a layered SVG
 - **Reference images:** attach up to 14 per prompt to guide style or composition
-- **Aspect ratios:** Auto, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9
+- **Aspect ratios:** Auto, 1:1, 2:3, 3:2, 3:4, 4:3, 4:5, 5:4, 9:16, 16:9, 21:9, plus 1:4, 4:1, 1:8 and 8:1 on Nano Banana 3
 - **Resolution:** 512, 1K, 2K, or 4K output
 - **Batch generation:** run multiple generations from the same prompt at once
 - **Search grounding:** optionally anchor generations in live web context

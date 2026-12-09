@@ -9,7 +9,8 @@
     "start": "next start",
     "serve": "next build && node server.js",
     "serve:start": "node server.js",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "tsx --test lib/generation/*.test.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

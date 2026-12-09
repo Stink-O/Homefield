@@ -5,7 +5,7 @@ import type { Dispatch, MutableRefObject, SetStateAction } from "react";
 import { useApp } from "@/contexts/AppContext";
 import { resumeJob } from "@/lib/gemini";
 import { getPendingJobs, removePendingJob, addFailedJob } from "@/lib/pendingJobs";
-import type { GeneratedImageMeta, AttachedImage, ModelId, Quality } from "@/lib/types";
+import type { GeneratedImageMeta, AttachedImage, ModelId, Quality, GenerationExtras } from "@/lib/types";
 
 // Local pending-generation card state for the private gallery page.
 export interface PendingGeneration {
@@ -21,6 +21,7 @@ export interface PendingGeneration {
   quality: Quality;
   images?: AttachedImage[];
   searchGrounding?: boolean;
+  extras?: GenerationExtras;
   failed?: boolean;
   errorMessage?: string;
 }
@@ -141,7 +142,7 @@ export function useOrphanRecovery(
         ]);
 
         try {
-          const data = await resumeJob(pendingId, controller.signal);
+          const data = await resumeJob(pendingId, controller.signal, job.model);
           removePendingJob(pendingId);
           const meta: GeneratedImageMeta = {
             id: data.imageId,

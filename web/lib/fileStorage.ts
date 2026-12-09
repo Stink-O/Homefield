@@ -20,9 +20,7 @@ export async function saveImageFile(
 
   const ext = mimeType === "image/jpeg" ? "jpg" : "png";
   const fileName = `${imageId}.${ext}`;
-  const thumbFileName = `${imageId}.thumb.jpg`;
   const absFilePath = path.join(dir, fileName);
-  const absThumbPath = path.join(dir, thumbFileName);
 
   const buffer = Buffer.from(base64, "base64");
   await fs.writeFile(absFilePath, buffer);
@@ -32,11 +30,15 @@ export async function saveImageFile(
   const width = meta.width ?? 1024;
   const height = meta.height ?? 1024;
 
+  // JPEG has no alpha, so a see-through image gets a WebP thumbnail. The gallery
+  // reads that extension to decide where to draw a checkerboard.
+  const transparent = !!meta.hasAlpha && !(await sharp(buffer).stats()).isOpaque;
+  const thumbFileName = `${imageId}.thumb.${transparent ? "webp" : "jpg"}`;
+
   const scale = Math.min(1, THUMB_MAX_DIM / Math.max(width, height));
-  await image
-    .resize(Math.round(width * scale), Math.round(height * scale))
-    .jpeg({ quality: 82 })
-    .toFile(absThumbPath);
+  const resized = image.resize(Math.round(width * scale), Math.round(height * scale));
+  await (transparent ? resized.webp({ quality: 82 }) : resized.jpeg({ quality: 82 }))
+    .toFile(path.join(dir, thumbFileName));
 
   // Store relative paths from project root (HomeField/)
   const relBase = path.join("storage", "images", ownerId).replace(/\\/g, "/");
@@ -46,6 +48,20 @@ export async function saveImageFile(
     width,
     height,
   };
+}
+
+/**
+ * An SVG export lives beside its image under the same name, so rows that copy or
+ * share the image find it without a column of their own.
+ */
+export function svgPathFor(filePath: string): string {
+  return filePath.replace(/\.[^./]+$/, ".svg");
+}
+
+export async function saveSvgFile(filePath: string, base64: string): Promise<void> {
+  const abs = resolveInsideRoot(svgPathFor(filePath));
+  if (!abs) throw new Error("Invalid image path");
+  await fs.writeFile(abs, Buffer.from(base64, "base64"));
 }
 
 export async function saveReferenceImages(
@@ -210,8 +226,10 @@ export async function deleteImageFile(
   const except = opts?.exceptImageId;
 
   if (!isPathReferenced(images.filePath, filePath, except)) {
-    const abs = resolveInsideRoot(filePath);
-    if (abs) await fs.unlink(abs).catch(() => {});
+    for (const relPath of [filePath, svgPathFor(filePath)]) {
+      const abs = resolveInsideRoot(relPath);
+      if (abs) await fs.unlink(abs).catch(() => {});
+    }
   }
 
   if (thumbnailPath && !isPathReferenced(images.thumbnailPath, thumbnailPath, except)) {

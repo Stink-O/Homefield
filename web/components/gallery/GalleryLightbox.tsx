@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, Wand2, SlidersHorizontal, Info, ChevronDown, Copy, Check, Trash2, ImagePlus } from "lucide-react";
+import { Download, Wand2, SlidersHorizontal, Info, ChevronDown, Copy, Check, Trash2, ImagePlus, Sparkles } from "lucide-react";
 import ZoomModal from "../ZoomModal";
-import { MODELS, normalizeModelId, type GeneratedImageMeta } from "@/lib/types";
+import ImageToolsModal from "../image-tools/ImageToolsModal";
+import { MODELS, normalizeModelId, type GeneratedImageMeta, type ImageTool } from "@/lib/types";
 import { copyText } from "@/lib/uuid";
 import AgentBadge from "../agent/AgentBadge";
 import { agentLabelOf } from "../agent/agentTheme";
@@ -20,6 +21,7 @@ export default function GalleryLightbox({
   onReference,
   onPromptSelect,
   onDelete,
+  onImageTool,
 }: {
   image: GeneratedImageMeta;
   onClose: () => void;
@@ -29,7 +31,9 @@ export default function GalleryLightbox({
   onReference?: (image: GeneratedImageMeta) => void;
   onPromptSelect?: (prompt: string) => void;
   onDelete?: (id: string) => void;
+  onImageTool?: (image: GeneratedImageMeta, tool: ImageTool, prompt: string) => void;
 }) {
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [copiedPanel, setCopiedPanel] = useState(false);
   const [seeAll, setSeeAll] = useState(false);
   const [promptExpanded, setPromptExpanded] = useState(false);
@@ -45,6 +49,7 @@ export default function GalleryLightbox({
     setCopiedPanel(false);
     setDeleteConfirm(false);
     setRefPreviewIndex(null);
+    setToolsOpen(false);
   }, [image.id]);
 
   // Always use the download endpoint for full-resolution lightbox display.
@@ -189,6 +194,16 @@ export default function GalleryLightbox({
             <span className="text-xs text-text-secondary/80 font-medium">Details</span>
           </button>
         </div>
+
+        {onImageTool && (
+          <button
+            onClick={() => setToolsOpen(true)}
+            className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-[var(--border)] py-3 text-sm font-medium text-text-primary"
+          >
+            <Sparkles size={16} className="text-accent" />
+            Nano Banana 3 tools
+          </button>
+        )}
 
         {/* Collapsible details */}
         <div className={`overflow-hidden transition-[max-height] duration-300 ease-in-out ${seeAll ? "max-h-[2000px] mt-4" : "max-h-0"}`}>
@@ -387,6 +402,15 @@ export default function GalleryLightbox({
           </div>
 
           <div className="mt-auto pt-4 border-t border-[var(--border)] flex flex-col gap-2">
+            {onImageTool && (
+              <button
+                onClick={(e) => { e.stopPropagation(); setToolsOpen(true); }}
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2 text-xs text-text-secondary hover:text-text-primary transition-colors"
+              >
+                <Sparkles size={13} className="text-accent" />
+                Nano Banana 3 tools
+              </button>
+            )}
             <button
               onClick={handleDownload}
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2 text-xs text-text-secondary hover:text-text-primary transition-colors"
@@ -422,15 +446,28 @@ export default function GalleryLightbox({
   );
 
   return (
-    <ZoomModal
-      src={imageSrc}
-      alt={image.prompt ?? "Generated image"}
-      onClose={onClose}
-      onPrev={onPrev}
-      onNext={onNext}
-      zIndex={200}
-      sidebar={infoPanel}
-      imageId={image.id}
-    />
+    <>
+      <ZoomModal
+        src={imageSrc}
+        alt={image.prompt ?? "Generated image"}
+        // While the tools are open, Escape closes them and the arrow keys
+        // belong to their text fields.
+        onClose={toolsOpen ? () => setToolsOpen(false) : onClose}
+        onPrev={toolsOpen ? undefined : onPrev}
+        onNext={toolsOpen ? undefined : onNext}
+        zIndex={200}
+        sidebar={infoPanel}
+        imageId={image.id}
+        transparent={image.thumbnailUrl?.includes(".thumb.webp")}
+      />
+      {toolsOpen && onImageTool && (
+        <ImageToolsModal
+          image={image}
+          onClose={() => setToolsOpen(false)}
+          // Close the panel itself too: the lightbox stays mounted while it animates out.
+          onRun={(tool, prompt) => { setToolsOpen(false); onImageTool(image, tool, prompt); onClose(); }}
+        />
+      )}
+    </>
   );
 }

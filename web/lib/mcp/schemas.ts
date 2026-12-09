@@ -12,7 +12,8 @@
 
 import { z } from "zod";
 import {
-  ASPECT_RATIOS,
+  ALL_ASPECT_RATIOS,
+  EXTENDED_ASPECT_RATIOS,
   MAX_PROMPT_LENGTH,
   MODELS,
   MODEL_IMAGE_LIMITS,
@@ -40,8 +41,16 @@ export const qualitySchema = z.enum(QUALITY_IDS).describe(
   `Output resolution tier. Not every model supports every tier — ${QUALITY_MATRIX}. In particular: "512" is Nano Banana 2 only (2.1, Pro and Lite reject it), and Lite caps at 1K (no 2K or 4K). Defaults to "1K". A tier above the key's ceiling is refused with quality_exceeds_limit.`,
 );
 
-export const aspectRatioSchema = z.enum(ASPECT_RATIOS).describe(
-  `Aspect ratio of the output. "Auto" lets the model pick one to suit the prompt. Defaults to "Auto".`,
+export const aspectRatioSchema = z.enum(ALL_ASPECT_RATIOS).describe(
+  `Aspect ratio of the output. "Auto" lets the model pick one to suit the prompt. Defaults to "Auto". ${EXTENDED_ASPECT_RATIOS.join(", ")} work on gemini-nano-banana-3 only.`,
+);
+
+export const thinkingLevelSchema = z.enum(["MINIMAL", "MEDIUM", "HIGH"]).describe(
+  "gemini-nano-banana-3 only: how long the model thinks before drawing. HIGH helps with complex layouts and legible text, and is slower. Defaults to MEDIUM.",
+);
+
+export const transparentBackgroundSchema = z.boolean().describe(
+  "gemini-nano-banana-3 only: return a PNG with a see-through background, for logos, stickers, icons and cut-outs.",
 );
 
 export const promptSchema = z.string().trim().min(1).max(MAX_PROMPT_LENGTH).describe(

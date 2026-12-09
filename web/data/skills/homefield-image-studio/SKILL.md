@@ -44,7 +44,8 @@ which is *sensible*. Cost rises steeply with both.
 | Model | Use it for |
 |---|---|
 | `gemini-3.1-flash-lite-image` | Drafts, thumbnails, quick exploration. Caps at 1K. |
-| `gemini-nano-banana-2.1` | Newest Flash model, GA Oct 2026. 1K–4K, no 512. |
+| `gemini-nano-banana-3` | Newest model, same price as 2.1. 1K–4K. Transparent backgrounds, a thinking level, and 1:4, 4:1, 1:8, 8:1 ratios. |
+| `gemini-nano-banana-2.1` | Previous Flash model. 1K–4K, no 512. |
 | `gemini-3.1-flash-image` | The default. Near-Pro quality, much cheaper and faster. |
 | `gemini-3-pro-image` | Final renders and difficult subjects — text in images, hands, complex composition. |
 
@@ -54,6 +55,11 @@ possible way to work, and the owner pays for it.
 
 Two rules the schema enforces, worth knowing so you do not trip them: `512` is
 Nano Banana 2 only, and Lite has no `2K` or `4K` tier.
+
+With `gemini-nano-banana-3` only: set `transparent_background` for logos,
+stickers, icons and anything that will sit on another background, and set
+`thinking_level` to `HIGH` for diagrams, posters with a lot of text or crowded
+layouts (`MINIMAL` for quick drafts).
 
 Aspect ratio defaults to `Auto`, which lets the model choose. Name a ratio when
 the output has a destination — `16:9` for a header, `9:16` for a phone, `1:1`

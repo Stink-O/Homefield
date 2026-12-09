@@ -56,6 +56,8 @@ export async function renderPreview(relativePath: string): Promise<InlineImage |
   try {
     const buffer = await sharp(resolveStoragePath(relativePath))
       .resize({ width: PREVIEW_MAX_DIM, height: PREVIEW_MAX_DIM, fit: "inside", withoutEnlargement: true })
+      // JPEG has no alpha; without this a transparent image previews as black.
+      .flatten({ background: "#ffffff" })
       .jpeg({ quality: PREVIEW_QUALITY })
       .toBuffer();
     return { base64: buffer.toString("base64"), mimeType: "image/jpeg" };
@@ -83,9 +85,10 @@ export async function readFullImage(relativePath: string, mimeType: string): Pro
  * the inline ceiling the generation pipeline expects.
  */
 export async function readAsReference(relativePath: string): Promise<InlineImage> {
-  const buffer = await sharp(resolveStoragePath(relativePath))
-    .resize({ width: REFERENCE_MAX_DIM, height: REFERENCE_MAX_DIM, fit: "inside", withoutEnlargement: true })
-    .jpeg({ quality: REFERENCE_QUALITY })
-    .toBuffer();
-  return { base64: buffer.toString("base64"), mimeType: "image/jpeg" };
+  const source = sharp(resolveStoragePath(relativePath));
+  const { hasAlpha } = await source.metadata();
+  const resized = source.resize({ width: REFERENCE_MAX_DIM, height: REFERENCE_MAX_DIM, fit: "inside", withoutEnlargement: true });
+  // Keep transparency, so editing a cut-out does not hand the model a black box.
+  const buffer = await (hasAlpha ? resized.png() : resized.jpeg({ quality: REFERENCE_QUALITY })).toBuffer();
+  return { base64: buffer.toString("base64"), mimeType: hasAlpha ? "image/png" : "image/jpeg" };
 }

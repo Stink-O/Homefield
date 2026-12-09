@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { resolveCredentialsForUser } from "@/lib/credentialStore";
-import { MAX_PROMPT_LENGTH } from "@/lib/types";
+import {
+  MAX_PROMPT_LENGTH, ALL_ASPECT_RATIOS, EXTENDED_ASPECT_RATIOS, MODEL_ASPECT_RATIOS,
+  THINKING_LEVELS, THINKING_MODELS, TRANSPARENCY_MODELS, IMAGE_TOOLS_MODEL,
+  type ModelId, type ThinkingLevel,
+} from "@/lib/types";
+import { prepareImageTool, ToolInputError, type PreparedTool } from "@/lib/generation/imageTools";
 import { createJob, registerJobAbort } from "@/lib/jobs";
 import { requireAuth } from "@/lib/authHelpers";
 import { db } from "@/lib/db";
@@ -15,6 +20,7 @@ import { checkRateLimit } from "@/lib/rateLimit";
 
 // Allowlisted model IDs. Arbitrary strings must never reach the Vertex AI URL.
 const ALLOWED_MODELS = new Set([
+  "gemini-nano-banana-3",
   "gemini-nano-banana-2.1",
   "gemini-3.1-flash-image",
   "gemini-3-pro-image",
@@ -32,10 +38,8 @@ function normalizeModel(id: string): string {
   return LEGACY_MODEL_MAP[id] ?? id;
 }
 
-// Allowlisted aspect ratios sourced from types.ts ASPECT_RATIOS.
-const ALLOWED_ASPECT_RATIOS = new Set([
-  "Auto", "1:1", "2:3", "3:2", "3:4", "4:3", "4:5", "5:4", "9:16", "16:9", "21:9",
-]);
+const ALLOWED_ASPECT_RATIOS = new Set<string>(ALL_ASPECT_RATIOS);
+const EXTENDED = new Set<string>(EXTENDED_ASPECT_RATIOS);
 
 const ALLOWED_QUALITIES = new Set(["512", "1K", "2K", "4K"]);
 
@@ -98,6 +102,9 @@ export async function POST(req: NextRequest) {
     workspaceId,
     isShared,
     clientId,
+    thinkingLevel,
+    transparentBackground,
+    tool,
   } = body as {
     prompt: unknown;
     model?: unknown;
@@ -109,6 +116,9 @@ export async function POST(req: NextRequest) {
     workspaceId?: unknown;
     isShared?: unknown;
     clientId?: unknown;
+    thinkingLevel?: unknown;
+    transparentBackground?: unknown;
+    tool?: unknown;
   };
 
   // --- Strict input validation ---
@@ -151,6 +161,25 @@ export async function POST(req: NextRequest) {
   // Lite caps output at 1 Megapixel — no 2K/4K tier
   if ((quality === "2K" || quality === "4K") && model === "gemini-3.1-flash-lite-image") {
     return NextResponse.json({ error: "2K/4K quality is not supported for the Lite model" }, { status: 400 });
+  }
+
+  // The extra-tall and extra-wide ratios exist on some models only. A tool keeps
+  // its source's ratio, so it is not asking the model for one.
+  if (
+    typeof aspectRatio === "string" && EXTENDED.has(aspectRatio) && !tool &&
+    !MODEL_ASPECT_RATIOS[model as ModelId]?.some((r) => r === aspectRatio)
+  ) {
+    return NextResponse.json({ error: "This model does not support that aspect ratio" }, { status: 400 });
+  }
+
+  if (thinkingLevel !== undefined && !THINKING_LEVELS.some((l) => l.id === thinkingLevel)) {
+    return NextResponse.json({ error: "Invalid thinkingLevel" }, { status: 400 });
+  }
+  if (transparentBackground !== undefined && typeof transparentBackground !== "boolean") {
+    return NextResponse.json({ error: "Invalid transparentBackground" }, { status: 400 });
+  }
+  if (tool !== undefined && (model !== IMAGE_TOOLS_MODEL || isShared === true)) {
+    return NextResponse.json({ error: "Image tools run on Nano Banana 3 in your own gallery" }, { status: 400 });
   }
 
   // searchGrounding: must be a boolean if provided
@@ -228,6 +257,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No Google key is available to your account" }, { status: 403 });
   }
 
+  let prepared: PreparedTool | undefined;
+  if (tool !== undefined) {
+    try {
+      prepared = await prepareImageTool(userId, tool);
+    } catch (err) {
+      if (err instanceof ToolInputError) return NextResponse.json({ error: err.message }, { status: err.status });
+      console.error("[HomeField] image tool preparation failed:", err);
+      return NextResponse.json({ error: "Could not read the source image" }, { status: 500 });
+    }
+  }
+
   // Fetch username for shared broadcast (do this before the fire-and-forget)
   const { username } = user;
 
@@ -296,10 +336,14 @@ export async function POST(req: NextRequest) {
     model: selectedModel,
     aspectRatio: typeof aspectRatio === "string" ? aspectRatio : null,
     selectedAspectRatio: (selectedAspectRatio ?? aspectRatio ?? "Auto") as string,
-    quality: quality as string | undefined,
-    searchGrounding: searchGrounding as boolean | undefined,
+    quality: prepared?.quality ?? (quality as string | undefined),
+    searchGrounding: !prepared && (searchGrounding as boolean | undefined),
+    // Settings the chosen model lacks are dropped rather than sent and rejected.
+    thinkingLevel: THINKING_MODELS.has(selectedModel as ModelId) ? thinkingLevel as ThinkingLevel | undefined : undefined,
+    transparentBackground: !prepared && TRANSPARENCY_MODELS.has(selectedModel as ModelId) && transparentBackground === true,
+    tool: prepared?.tool,
     workspaceId: typeof workspaceId === "string" ? workspaceId : null,
-    referenceImages: validatedRefImages,
+    referenceImages: prepared ? [prepared.source] : validatedRefImages,
     isShared: isShared === true,
     sa,
     cancelSignal: genController.signal,

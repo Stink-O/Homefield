@@ -20,6 +20,10 @@ import {
   type AspectRatio,
   type ModelId,
   type Quality,
+  type GenerationExtras,
+  type ImageTool,
+  IMAGE_TOOLS_MODEL,
+  ALL_ASPECT_RATIOS,
   normalizeModelId,
 } from "@/lib/types";
 import { randomUUID } from "@/lib/uuid";
@@ -86,6 +90,7 @@ export default function Home() {
         quality: job.quality,
         searchGrounding: job.searchGrounding,
         images: job.images,
+        extras: job.extras,
         failed: true as const,
         errorMessage: job.errorMessage,
       })),
@@ -153,6 +158,7 @@ export default function Home() {
     searchGrounding?: boolean;
     selectedAspectRatio?: AspectRatio;
     isShared?: boolean;
+    extras?: GenerationExtras;
   }) => {
     const { prompt, model, aspectRatio, quality, workspaceId, images } = params;
     const pendingId = randomUUID();
@@ -160,7 +166,7 @@ export default function Home() {
     abortControllersRef.current.set(pendingId, controller);
 
     setPending((prev) => [
-      { id: pendingId, prompt, aspectRatio, selectedAspectRatio: params.selectedAspectRatio, count: 1, workspaceId, startedAt: Date.now(), model, quality, images, searchGrounding: params.searchGrounding },
+      { id: pendingId, prompt, aspectRatio, selectedAspectRatio: params.selectedAspectRatio, count: 1, workspaceId, startedAt: Date.now(), model, quality, images, searchGrounding: params.searchGrounding, extras: params.extras },
       ...prev,
     ]);
 
@@ -168,7 +174,7 @@ export default function Home() {
     try {
       const data = await generateImage(prompt, model, aspectRatio, images, quality, controller.signal, params.searchGrounding, workspaceId, params.isShared, params.selectedAspectRatio, (jobId) => {
         setPending((prev) => prev.map((p) => p.id === pendingId ? { ...p, jobId } : p));
-      });
+      }, params.extras);
       const meta: GeneratedImageMeta = {
         id: data.imageId,
         prompt,
@@ -200,6 +206,7 @@ export default function Home() {
         workspaceId,
         searchGrounding: params.searchGrounding,
         images: trimImagesForStorage(images),
+        extras: params.extras,
         errorMessage,
         failedAt: Date.now(),
       });
@@ -243,13 +250,31 @@ export default function Home() {
         workspaceId: state.currentWorkspaceId,
         images,
         searchGrounding: state.searchGrounding,
+        // The server drops these for models that do not have them.
+        extras: { thinkingLevel: state.thinkingLevel, transparentBackground: state.transparentBackground },
       };
       for (let i = 0; i < effectiveBatchSize; i++) {
         runGeneration(params);
       }
     },
-    [state.selectedModel, state.aspectRatio, state.batchSize, state.quality, state.currentWorkspaceId, state.searchGrounding, runGeneration]
+    [state.selectedModel, state.aspectRatio, state.batchSize, state.quality, state.currentWorkspaceId, state.searchGrounding, state.thinkingLevel, state.transparentBackground, runGeneration]
   );
+
+  // Upscale, area edit, layers and SVG run as ordinary jobs, so they get the
+  // same pending card, error and Retry as a new generation.
+  const handleImageTool = useCallback((image: GeneratedImageMeta, tool: ImageTool, prompt: string) => {
+    // Restored or uploaded images can carry a ratio or prompt the server refuses.
+    const ratio = ALL_ASPECT_RATIOS.includes(image.aspectRatio) ? image.aspectRatio : "1:1";
+    runGeneration({
+      prompt: prompt.trim() || "Untitled image",
+      model: IMAGE_TOOLS_MODEL,
+      aspectRatio: ratio,
+      selectedAspectRatio: ratio,
+      quality: tool.kind === "upscale" ? tool.size : "2K",
+      workspaceId: state.currentWorkspaceId,
+      extras: { thinkingLevel: state.thinkingLevel, tool: { ...tool, sourceImageId: image.id } },
+    });
+  }, [runGeneration, state.currentWorkspaceId, state.thinkingLevel]);
 
   const handleCancel = useCallback((pendingId: string) => {
     const controller = abortControllersRef.current.get(pendingId);
@@ -297,6 +322,7 @@ export default function Home() {
       workspaceId: failed.workspaceId,
       images: failed.images,
       searchGrounding: failed.searchGrounding,
+      extras: failed.extras,
     });
   }, [runGeneration]);
 
@@ -384,6 +410,7 @@ export default function Home() {
           onBatchMoveTo={handleBatchMoveTo}
           onCancel={handleCancel}
           onRetry={handleRetry}
+          onImageTool={handleImageTool}
         />
       </main>
 

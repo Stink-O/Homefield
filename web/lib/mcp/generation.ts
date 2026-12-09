@@ -22,7 +22,7 @@ import {
   type AgentPrincipal,
 } from "@/lib/agent/contract";
 import { getDailyUsage, incrementDailyUsage } from "@/lib/agent/keys";
-import { MODEL_QUALITIES, type AspectRatio, type ModelId, type Quality } from "@/lib/types";
+import { MODEL_ASPECT_RATIOS, MODEL_QUALITIES, THINKING_MODELS, TRANSPARENCY_MODELS, type AspectRatio, type ModelId, type Quality } from "@/lib/types";
 import {
   AgentToolError,
   describeDestination,
@@ -44,6 +44,8 @@ import {
   qualitySchema,
   qualitySupportMessage,
   qualitySupportedByModel,
+  thinkingLevelSchema,
+  transparentBackgroundSchema,
   referenceUploadSchema,
   workspaceIdSchema,
 } from "@/lib/mcp/schemas";
@@ -102,6 +104,8 @@ export function registerGenerationTools(server: McpServer, principal: AgentPrinc
           .boolean()
           .optional()
           .describe("Let the model ground the prompt with a web search. Slower; useful for real places, people or events."),
+        thinking_level: thinkingLevelSchema.optional(),
+        transparent_background: transparentBackgroundSchema.optional(),
         workspace_id: workspaceIdSchema.optional(),
         reference_image_ids: z
           .array(imageIdSchema)
@@ -154,6 +158,18 @@ export function registerGenerationTools(server: McpServer, principal: AgentPrinc
           throw new AgentToolError("invalid_input", qualitySupportMessage(model, quality));
         }
 
+        // Refused rather than silently dropped: the agent asked for something
+        // it would otherwise pay for and not get.
+        if (!MODEL_ASPECT_RATIOS[model].includes(aspectRatio)) {
+          throw new AgentToolError("invalid_input", `Model "${model}" does not support aspect ratio "${aspectRatio}".`);
+        }
+        if (args.thinking_level && !THINKING_MODELS.has(model)) {
+          throw new AgentToolError("invalid_input", `Model "${model}" has no thinking_level. Use gemini-nano-banana-3.`);
+        }
+        if (args.transparent_background && !TRANSPARENCY_MODELS.has(model)) {
+          throw new AgentToolError("invalid_input", `Model "${model}" cannot make transparent backgrounds. Use gemini-nano-banana-3.`);
+        }
+
         const workspaceId = await resolveWorkspaceTarget(principal, args.workspace_id);
 
         const referenceImages = await collectReferences(principal, args.reference_image_ids, args.reference_images);
@@ -184,6 +200,8 @@ export function registerGenerationTools(server: McpServer, principal: AgentPrinc
             aspectRatio,
             quality,
             searchGrounding: args.search_grounding,
+            thinkingLevel: args.thinking_level,
+            transparentBackground: args.transparent_background,
             workspaceId,
             referenceImages,
           });

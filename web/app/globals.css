@@ -59,9 +59,12 @@
 
 /* Lime text on a light surface is about 1.5:1. Selected labels, icons and
    links that use the accent as a text colour get a deeper green in the light
-   theme; fills and borders keep the brand lime. */
-[data-theme="light"] .text-accent {
-  color: #4d7c0f;
+   theme; fills and borders keep the brand lime. In the utilities layer, at
+   the same specificity, so hover:text-* and other utilities still win. */
+@layer utilities {
+  :where([data-theme="light"]) .text-accent {
+    color: #4d7c0f;
+  }
 }
 
 @theme inline {
@@ -112,21 +115,6 @@
   .tap-target {
     min-width: 2.5rem;
     min-height: 2.5rem;
-  }
-}
-
-/* ── Reduced motion ──
-   Decorative loops stop. Spinners stay because they are the only sign that
-   work is in progress. Framer Motion is switched over by MotionConfig. */
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-  .shimmer,
-  .animate-pulse,
-  .animate-bounce,
-  .animate-ping {
-    animation: none;
   }
 }
 
@@ -379,4 +367,20 @@ body {
 
 .hf-textarea::placeholder {
   color: var(--text-secondary);
+}
+
+/* ── Reduced motion ──
+   Decorative loops stop. Spinners stay because they are the only sign that
+   work is in progress. Framer Motion is switched over by MotionConfig.
+   Kept at the end of the file so it follows the .shimmer rule it overrides. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .shimmer,
+  .animate-pulse,
+  .animate-bounce,
+  .animate-ping {
+    animation: none;
+  }
 }

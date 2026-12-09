@@ -8,6 +8,7 @@ import ImageCard from "./ImageCard";
 import ShimmerPlaceholder from "./ShimmerPlaceholder";
 import BatchSelectBar from "./BatchSelectBar";
 import GalleryLightbox from "./gallery/GalleryLightbox";
+import LayerStudio from "./image-tools/LayerStudio";
 import GalleryEmptyState from "./gallery/GalleryEmptyState";
 import ScrollTopButton from "./gallery/ScrollTopButton";
 import { SPACING, computeRowLayout, type GalleryPhoto } from "./gallery/rowLayout";
@@ -459,7 +460,9 @@ export default memo(function Gallery({ pending, onPromptSelect, onRestore, onRef
       <ScrollTopButton show={showScrollTop} />
 
       <AnimatePresence>
-        {lightboxImage && (
+        {lightboxImage?.layers?.length ? (
+          <LayerStudio image={lightboxImage} onClose={() => setExpandedImageId(null)} onDelete={handleLightboxDelete} />
+        ) : lightboxImage && (
           <GalleryLightbox
             image={lightboxImage}
             onClose={() => setExpandedImageId(null)}

@@ -190,6 +190,7 @@ export default function Home() {
         thumbnailUrl: data.thumbnailUrl,
         workspaceId: params.isShared ? undefined : (workspaceId || "main"),
         referenceImageDataUrls: data.referenceImageDataUrls,
+        layers: data.layers,
       };
       dispatch({ type: "ADD_IMAGE", payload: meta });
     } catch (err) {

@@ -234,6 +234,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           searchGrounding: event.searchGrounding,
           workspaceId: event.workspaceId ?? "main",
           referenceImageDataUrls: event.referenceImageDataUrls,
+          layers: event.layers,
           // Provenance: without this an agent generation arriving live would
           // show no badge until the next refresh.
           origin: event.origin ?? "user",
@@ -256,6 +257,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             mimeType: event.mimeType,
             grounded: event.searchGrounding,
             referenceImageDataUrls: event.referenceImageDataUrls,
+            layers: event.layers,
           });
         }
       } catch { /* malformed event — ignore */ }

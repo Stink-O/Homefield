@@ -29,6 +29,13 @@
       "when": 1774500000000,
       "tag": "0003_add_agent_access",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796804509578,
+      "tag": "0004_add_layers",
+      "breakpoints": true
     }
   ]
 }

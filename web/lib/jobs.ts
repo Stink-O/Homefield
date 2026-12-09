@@ -1,3 +1,5 @@
+import type { ImageLayer } from "@/lib/types";
+
 export type JobStatus = "pending" | "done" | "error";
 
 export interface Job {
@@ -16,6 +18,7 @@ export interface Job {
   mimeType?: string;
   grounded?: boolean;
   referenceImagePaths?: string[];
+  layers?: ImageLayer[];
   error?: string;
   createdAt: number;
 }
@@ -71,7 +74,7 @@ export function createJob(id: string, userId?: string): void {
   jobs.set(id, { status: "pending", userId, createdAt: Date.now() });
 }
 
-export function resolveJob(id: string, result: { imageId: string; thumbnailUrl: string; width: number; height: number; mimeType: string; grounded?: boolean; referenceImagePaths?: string[] }): void {
+export function resolveJob(id: string, result: { imageId: string; thumbnailUrl: string; width: number; height: number; mimeType: string; grounded?: boolean; referenceImagePaths?: string[]; layers?: ImageLayer[] }): void {
   const job = jobs.get(id);
   if (!job) return;
   jobs.set(id, { ...job, status: "done", ...result });

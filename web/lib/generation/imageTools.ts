@@ -15,10 +15,20 @@ import type { GeminiTool } from "./geminiRequest";
 const EDIT_MAX_DIM = 2048;
 const MAX_MASK_BASE64 = 10 * 1024 * 1024;
 
+/** The picture a layer split started from; the split is saved as a copy of it. */
+export interface SourceRow {
+  filePath: string;
+  thumbnailPath: string | null;
+  width: number;
+  height: number;
+  mimeType: string;
+}
+
 export interface PreparedTool {
   tool: GeminiTool;
   source: AttachedImage;
   quality: Quality;
+  sourceRow?: SourceRow;
 }
 
 export class ToolInputError extends Error {
@@ -92,7 +102,12 @@ export async function prepareImageTool(userId: string, request: unknown): Promis
       if (size !== "2K" && size !== "4K") throw new ToolInputError("size must be 2K or 4K");
       return { tool: { kind }, source, quality: size };
     case "layers":
-      return { tool: { kind }, source, quality: sizeFor(Math.max(row.width, row.height)) };
+      return {
+        tool: { kind },
+        source,
+        quality: sizeFor(Math.max(row.width, row.height)),
+        sourceRow: { filePath: row.filePath, thumbnailPath: row.thumbnailPath, width: row.width, height: row.height, mimeType: row.mimeType },
+      };
     case "svg":
       return { tool: { kind }, source, quality: "2K" };
   }

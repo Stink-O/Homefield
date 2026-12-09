@@ -342,6 +342,7 @@ export async function POST(req: NextRequest) {
     thinkingLevel: THINKING_MODELS.has(selectedModel as ModelId) ? thinkingLevel as ThinkingLevel | undefined : undefined,
     transparentBackground: !prepared && TRANSPARENCY_MODELS.has(selectedModel as ModelId) && transparentBackground === true,
     tool: prepared?.tool,
+    layerSource: prepared?.sourceRow,
     workspaceId: typeof workspaceId === "string" ? workspaceId : null,
     referenceImages: prepared ? [prepared.source] : validatedRefImages,
     isShared: isShared === true,

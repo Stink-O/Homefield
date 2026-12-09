@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef, useCallback, memo } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { Download, Maximize2, Copy, Check, Trash2, Wand2, ImagePlus, MoreVertical, ChevronRight, Globe } from "lucide-react";
+import { Download, Maximize2, Copy, Check, Trash2, Wand2, ImagePlus, MoreVertical, ChevronRight, Globe, Layers } from "lucide-react";
 import type { GeneratedImageMeta, Workspace } from "@/lib/types";
 import { MODELS, normalizeModelId } from "@/lib/types";
 import { copyText } from "@/lib/uuid";
@@ -230,6 +230,14 @@ function ImageCard({ image, index, onPromptSelect, onRestore, onReference, isSel
         )}
 
         {isSelected && <div className="absolute inset-0 bg-accent/20 pointer-events-none" />}
+
+        {/* A layer split opens as a stack of layers rather than one picture. */}
+        {image.layers && image.layers.length > 0 && (
+          <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm transition-opacity group-hover:opacity-0">
+            <Layers size={11} />
+            {image.layers.length}
+          </div>
+        )}
 
         {/* Batch select checkbox — top-left, visible on hover or when selected */}
         {onSelect && (

@@ -26,6 +26,15 @@ export const MODEL_IMAGE_LIMITS: Record<ModelId, number> = {
   "gemini-3.1-flash-lite-image": 14,
 };
 
+/** One layer of a layer split, as the browser receives it. */
+export interface ImageLayer {
+  url: string;
+  thumbnailUrl: string;
+  width: number;
+  height: number;
+  label: string;
+}
+
 export interface GeneratedImage {
   id: string;
   prompt: string;
@@ -52,6 +61,8 @@ export interface GeneratedImage {
   origin?: ImageOrigin;
   agentKeyId?: string | null;
   agentLabel?: string | null;
+  /** Present on a layer split, which opens as a stack of layers rather than one picture. */
+  layers?: ImageLayer[];
 }
 
 export type ImageOrigin = "user" | "agent";

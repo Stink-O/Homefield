@@ -4,6 +4,7 @@ import sharp from "sharp";
 import { and, eq, ne, sql, type SQL } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { images } from "@/lib/db/schema";
+import { parseStoredLayers } from "@/lib/layers";
 
 const STORAGE_ROOT = path.join(process.cwd(), "..", "storage", "images");
 const TEMPLATE_STORAGE_ROOT = path.join(process.cwd(), "..", "storage", "templates");
@@ -175,6 +176,42 @@ function referenceDirFromPaths(referenceImagePathsJson: string): string | null {
   return dir.startsWith("storage/images/") && dir.includes("/refs/") ? dir : null;
 }
 
+/**
+ * The directory holding a layer split's files, derived from the stored paths
+ * (a copied row lists the same layers as the original, so it is not the row's
+ * own id that names the directory).
+ */
+function layerDirFromStored(layersJson: string): string | null {
+  const first = parseStoredLayers(layersJson)[0];
+  if (!first) return null;
+  const dir = path.posix.dirname(first.filePath.replace(/\\/g, "/"));
+  return dir.startsWith("storage/images/") && dir.includes("/layers/") ? dir : null;
+}
+
+function isLayerDirReferenced(relDir: string, exceptImageId?: string): boolean {
+  try {
+    const match = sql`${images.layers} LIKE ${`%${escapeLike(relDir)}/%`} ESCAPE '\\'`;
+    return countImages(exceptImageId ? and(match, ne(images.id, exceptImageId)) : match) > 0;
+  } catch (err) {
+    console.error("[fileStorage] layer reference check failed; keeping layer files:", err);
+    return true;
+  }
+}
+
+/** Removes a layer split's files, unless another row still lists them. */
+async function removeLayerDir(relDir: string, exceptImageId?: string): Promise<void> {
+  if (isLayerDirReferenced(relDir, exceptImageId)) return;
+  const abs = resolveInsideRoot(relDir);
+  if (abs) await fs.rm(abs, { recursive: true, force: true }).catch(() => {});
+}
+
+/** For a split that failed before any row listed its files: remove them outright. */
+export async function discardLayerFiles(layersJson: string): Promise<void> {
+  const dir = layerDirFromStored(layersJson);
+  const abs = dir ? resolveInsideRoot(dir) : null;
+  if (abs) await fs.rm(abs, { recursive: true, force: true }).catch(() => {});
+}
+
 async function removeReferenceDir(relDir: string, exceptImageId?: string): Promise<void> {
   if (isReferenceDirReferenced(relDir, exceptImageId)) return;
   const abs = resolveInsideRoot(relDir);
@@ -244,6 +281,7 @@ export interface ImageAssetRefs {
   filePath: string;
   thumbnailPath: string | null;
   referenceImagePaths?: string | null;
+  layers?: string | null;
 }
 
 /**
@@ -257,6 +295,10 @@ export async function deleteImageAssets(row: ImageAssetRefs): Promise<void> {
   if (row.referenceImagePaths) {
     const dir = referenceDirFromPaths(row.referenceImagePaths);
     if (dir) await removeReferenceDir(dir, row.id);
+  }
+  if (row.layers) {
+    const dir = layerDirFromStored(row.layers);
+    if (dir) await removeLayerDir(dir, row.id);
   }
 }
 

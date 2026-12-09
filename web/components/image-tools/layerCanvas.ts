@@ -1,0 +1,89 @@
+// Canvas work for the layers screen: where a layer sits, whether a point lands
+// on something visible, and flattening the layers into one picture.
+
+import type { Placement } from "@/lib/layers";
+
+export interface StudioLayer {
+  /** Stable id: the layer's position in the original split. */
+  id: number;
+  label: string;
+  url: string;
+  thumbnailUrl: string;
+  width: number;
+  height: number;
+  place: Placement;
+  visible: boolean;
+}
+
+export interface CanvasSize {
+  width: number;
+  height: number;
+}
+
+/** A layer's box on the canvas, as fractions of the canvas. */
+export function boxOf(layer: StudioLayer, canvas: CanvasSize) {
+  const { x, y, w } = layer.place;
+  const heightPx = (w * canvas.width * layer.height) / layer.width;
+  return { x, y, w, h: heightPx / canvas.height };
+}
+
+export function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`Could not load ${url}`));
+    img.src = url;
+  });
+}
+
+/** Small copies of each layer's pixels, to ask "is anything visible here?". */
+export class AlphaMap {
+  private maps = new Map<number, { data: Uint8ClampedArray; width: number; height: number }>();
+
+  async add(layer: StudioLayer) {
+    try {
+      const img = await loadImage(layer.thumbnailUrl);
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+      ctx.drawImage(img, 0, 0);
+      this.maps.set(layer.id, { data: ctx.getImageData(0, 0, canvas.width, canvas.height).data, width: canvas.width, height: canvas.height });
+    } catch {
+      // Not loaded: hit-testing falls back to the layer's box.
+    }
+  }
+
+  /** True when the point (fractions of the canvas) lands on a visible pixel of the layer. */
+  hit(layer: StudioLayer, canvas: CanvasSize, u: number, v: number): boolean {
+    const box = boxOf(layer, canvas);
+    const lu = (u - box.x) / box.w;
+    const lv = (v - box.y) / box.h;
+    if (lu < 0 || lu > 1 || lv < 0 || lv > 1) return false;
+    const map = this.maps.get(layer.id);
+    if (!map) return true;
+    const px = Math.min(map.width - 1, Math.floor(lu * map.width));
+    const py = Math.min(map.height - 1, Math.floor(lv * map.height));
+    return map.data[(py * map.width + px) * 4 + 3] > 16;
+  }
+}
+
+const MAX_EXPORT = 4096;
+
+/** The visible layers, in order, flattened into one PNG at the canvas's size. */
+export async function renderComposite(layers: StudioLayer[], canvasSize: CanvasSize): Promise<Blob> {
+  const scale = Math.min(1, MAX_EXPORT / Math.max(canvasSize.width, canvasSize.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(canvasSize.width * scale);
+  canvas.height = Math.round(canvasSize.height * scale);
+  const ctx = canvas.getContext("2d")!;
+  for (const layer of layers) {
+    if (!layer.visible) continue;
+    const img = await loadImage(layer.url);
+    const box = boxOf(layer, canvasSize);
+    ctx.drawImage(img, box.x * canvas.width, box.y * canvas.height, box.w * canvas.width, box.h * canvas.height);
+  }
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("Could not export the picture"))), "image/png");
+  });
+}

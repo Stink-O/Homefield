@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { images } from "@/lib/db/schema";
 import { eq, and, lt, desc, isNull } from "drizzle-orm";
 import { requireAuth } from "@/lib/authHelpers";
+import { layersToClient } from "@/lib/layers";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -49,6 +50,7 @@ export async function GET(req: NextRequest) {
     origin: images.origin,
     agentKeyId: images.agentKeyId,
     agentLabel: images.agentLabel,
+    layers: images.layers,
   };
   const results = await db.select(columns).from(images)
     .where(and(...conditions))
@@ -69,8 +71,9 @@ export async function GET(req: NextRequest) {
     hasMore = older.length > 0;
   }
 
-  const items = page.map((img) => ({
+  const items = page.map(({ layers, ...img }) => ({
     ...img,
+    layers: layersToClient(layers),
     thumbnailUrl: img.thumbnailPath ? `/api/files/${img.thumbnailPath}` : null,
     referenceImageDataUrls: img.referenceImagePaths
       ? (() => { try { return (JSON.parse(img.referenceImagePaths!) as string[]).map((p) => `/api/files/${p}`); } catch { return undefined; } })()

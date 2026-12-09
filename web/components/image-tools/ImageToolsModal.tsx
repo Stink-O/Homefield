@@ -151,7 +151,7 @@ export default function ImageToolsModal({
                 Split into layers
               </button>
               <p className="text-xs text-text-secondary/60">
-                Name the objects to cut out, back to front. The background always comes first. Each layer is saved as its own image, and Google bills each one as an image.
+                Name the objects to cut out, back to front. The background always comes first. The result is saved as one image that opens as a stack of layers, and Google bills each layer as an image.
               </p>
             </div>
           )}

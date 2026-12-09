@@ -91,6 +91,9 @@ export const images = sqliteTable("images", {
   origin: text("origin", { enum: ["user", "agent"] }).notNull().default("user"),
   agentKeyId: text("agent_key_id").references(() => apiKeys.id, { onDelete: "set null" }),
   agentLabel: text("agent_label"),
+  // JSON array of the layer files behind a layer split (see lib/layers.ts).
+  // Null for an ordinary image.
+  layers: text("layers"),
 }, (t) => ({
   workspaceIdIdx: index("images_workspace_id_idx").on(t.workspaceId),
   userIdIdx: index("images_user_id_idx").on(t.userId),

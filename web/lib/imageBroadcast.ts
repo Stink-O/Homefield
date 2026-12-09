@@ -1,4 +1,4 @@
-import type { ImageOrigin } from "@/lib/types";
+import type { ImageLayer, ImageOrigin } from "@/lib/types";
 
 export interface ImageEvent {
   id: string;
@@ -17,6 +17,8 @@ export interface ImageEvent {
   timestamp: number;
   searchGrounding: boolean;
   referenceImageDataUrls?: string[];
+  /** Set for a layer split, so the stack opens without a refresh. */
+  layers?: ImageLayer[];
   // Provenance, carried live so an agent generation is badged the moment it
   // arrives rather than only after a refresh. Optional: a user generation may
   // omit them entirely and is treated as origin "user".

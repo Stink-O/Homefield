@@ -3,7 +3,10 @@ import path from "path";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // These two stop `next dev` writing an AGENTS.md into the repo.
+  agentRules: false,
   experimental: {
+    agentUpgrade: false,
     proxyClientMaxBodySize: 1073741824, // 1 GB — supports large backup imports
   },
   turbopack: {

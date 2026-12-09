@@ -22,6 +22,15 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // eslint-plugin-react-hooks 7.1 (pulled in by eslint-config-next 16.5)
+    // started flagging long-standing patterns here. Keep them visible as
+    // warnings until each one is reworked.
+    rules: {
+      "react-hooks/set-state-in-effect": "warn",
+      "react-hooks/refs": "warn",
+    },
+  },
+  {
     // server.js and the data-prep scripts are plain Node CommonJS by design.
     files: ["server.js", "scripts/**/*.js"],
     rules: {

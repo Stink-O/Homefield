@@ -133,7 +133,7 @@ export default function SharedLightbox({
         </div>
 
         {/* Row 1: primary actions */}
-        <div className="flex justify-around mb-5">
+        <div className="grid grid-cols-3 justify-items-center mb-5">
           <button onClick={handleRestorePanel} className="flex flex-col items-center gap-2">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent">
               <Wand2 size={22} className="text-black" />
@@ -155,7 +155,7 @@ export default function SharedLightbox({
         </div>
 
         {/* Row 2: secondary actions */}
-        <div className="flex justify-around">
+        <div className="grid grid-cols-3 justify-items-center">
           <button onClick={handleCopyMobile} className="flex flex-col items-center gap-2">
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--border)]">
               {copiedPanel ? <Check size={22} className="text-accent" /> : <Copy size={22} className="text-text-primary" />}

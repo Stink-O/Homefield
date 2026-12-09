@@ -460,7 +460,7 @@ export default function MobilePromptSheet({
                 </div>
 
                 {/* Aspect + quality + batch — left aligned, above generate */}
-                <div className="flex items-center gap-1.5 mb-3">
+                <div className="mb-3 flex w-fit items-center rounded-xl border border-[var(--chrome-border)] bg-[var(--chrome-surface)]">
                   <AspectRatioSelector />
                   <div className="h-5 w-px bg-[var(--chrome-border)]" />
                   <QualitySelector />

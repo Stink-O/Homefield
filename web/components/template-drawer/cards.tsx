@@ -91,7 +91,7 @@ export const PromptCard = memo(function PromptCard({
         <button
           ref={btnRef}
           onClick={(e) => { e.stopPropagation(); fire(); }}
-          className="mt-1 w-full rounded-lg bg-accent text-black font-semibold px-3 py-1.5 text-sm hover:bg-accent-hover transition-colors duration-150 max-sm:min-h-10"
+          className="mt-1 w-full rounded-lg border border-accent/30 bg-accent/10 text-accent font-semibold px-3 py-1.5 text-sm hover:bg-accent hover:text-black group-hover:border-accent/50 transition-colors duration-150 max-sm:min-h-10"
         >
           Use Prompt
         </button>
@@ -176,7 +176,7 @@ export const MineCard = memo(function MineCard({
         <button
           ref={btnRef}
           onClick={(e) => { e.stopPropagation(); fire(); }}
-          className="mt-1 w-full rounded-lg bg-accent text-black font-semibold px-3 py-1.5 text-sm hover:bg-accent-hover transition-colors duration-150 max-sm:min-h-10"
+          className="mt-1 w-full rounded-lg border border-accent/30 bg-accent/10 text-accent font-semibold px-3 py-1.5 text-sm hover:bg-accent hover:text-black group-hover:border-accent/50 transition-colors duration-150 max-sm:min-h-10"
         >
           Use Prompt
         </button>

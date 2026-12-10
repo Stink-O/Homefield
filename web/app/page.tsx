@@ -192,6 +192,7 @@ export default function Home() {
         workspaceId: params.isShared ? undefined : (workspaceId || "main"),
         referenceImageDataUrls: data.referenceImageDataUrls,
         layers: data.layers,
+        hasSvg: data.hasSvg,
       };
       dispatch({ type: "ADD_IMAGE", payload: meta });
     } catch (err) {

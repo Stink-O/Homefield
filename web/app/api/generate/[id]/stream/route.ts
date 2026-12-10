@@ -32,7 +32,7 @@ export async function GET(
         return;
       }
       if (initial.status !== "pending") {
-        send({ status: initial.status, imageId: initial.imageId, thumbnailUrl: initial.thumbnailUrl, width: initial.width, height: initial.height, mimeType: initial.mimeType, grounded: initial.grounded, referenceImagePaths: initial.referenceImagePaths, error: initial.error });
+        send({ status: initial.status, imageId: initial.imageId, thumbnailUrl: initial.thumbnailUrl, width: initial.width, height: initial.height, mimeType: initial.mimeType, grounded: initial.grounded, referenceImagePaths: initial.referenceImagePaths, layers: initial.layers, hasSvg: initial.hasSvg, error: initial.error });
         controller.close();
         return;
       }
@@ -55,7 +55,7 @@ export async function GET(
           return;
         }
         if (job.status !== "pending") {
-          send({ status: job.status, imageId: job.imageId, thumbnailUrl: job.thumbnailUrl, width: job.width, height: job.height, mimeType: job.mimeType, grounded: job.grounded, referenceImagePaths: job.referenceImagePaths, error: job.error });
+          send({ status: job.status, imageId: job.imageId, thumbnailUrl: job.thumbnailUrl, width: job.width, height: job.height, mimeType: job.mimeType, grounded: job.grounded, referenceImagePaths: job.referenceImagePaths, layers: job.layers, hasSvg: job.hasSvg, error: job.error });
           controller.close();
           return;
         }

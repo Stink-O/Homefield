@@ -10,6 +10,7 @@ export interface GenerateResult {
   grounded?: boolean;
   referenceImageDataUrls?: string[];
   layers?: ImageLayer[];
+  hasSvg?: boolean;
 }
 
 // Registry of in-flight waitForJob promises, keyed by jobId.
@@ -79,7 +80,7 @@ function waitForJob(jobId: string, signal?: AbortSignal, model?: ModelId): Promi
           const referenceImageDataUrls = Array.isArray(job.referenceImagePaths) && job.referenceImagePaths.length > 0
             ? (job.referenceImagePaths as string[]).map((p: string) => `/api/files/${p}`)
             : undefined;
-          finish(() => resolve({ imageId: job.imageId, thumbnailUrl: job.thumbnailUrl, width: job.width, height: job.height, mimeType: job.mimeType, grounded: job.grounded, referenceImageDataUrls, layers: job.layers }));
+          finish(() => resolve({ imageId: job.imageId, thumbnailUrl: job.thumbnailUrl, width: job.width, height: job.height, mimeType: job.mimeType, grounded: job.grounded, referenceImageDataUrls, layers: job.layers, hasSvg: job.hasSvg }));
         } else if (job.status === "error") {
           finish(() => reject(new Error(job.error || "Generation failed")));
         }

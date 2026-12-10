@@ -59,6 +59,18 @@ export function svgPathFor(filePath: string): string {
   return filePath.replace(/\.[^./]+$/, ".svg");
 }
 
+/** True when an SVG export sits beside this image. */
+export async function svgExists(filePath: string): Promise<boolean> {
+  const abs = resolveInsideRoot(svgPathFor(filePath));
+  if (!abs) return false;
+  try {
+    await fs.access(abs);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function saveSvgFile(filePath: string, base64: string): Promise<void> {
   const abs = resolveInsideRoot(svgPathFor(filePath));
   if (!abs) throw new Error("Invalid image path");

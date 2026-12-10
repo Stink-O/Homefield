@@ -18,6 +18,14 @@ interface ZoomModalProps {
   imageId?: string;
   /** Draw a checkerboard behind the picture so see-through areas read as such. */
   transparent?: boolean;
+  /**
+   * The picture is a vector (SVG). The browser then redraws it at the zoomed
+   * size instead of enlarging a bitmap, so it stays sharp; that needs the image
+   * not to be promoted to its own cached layer.
+   */
+  vector?: boolean;
+  /** Shown instead if `src` cannot be loaded (the PNG preview of a vector). */
+  fallbackSrc?: string;
 }
 
 // Open zoom views, oldest first. Escape and the arrow keys belong to the top
@@ -28,7 +36,7 @@ const openZooms: symbol[] = [];
 const ZOOM_EASE: [number, number, number, number] = [0.25, 1, 0.5, 1];
 const ZOOM_DURATION = 0.12;
 
-export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, sidebar, zIndex = 400, imageId, transparent }: ZoomModalProps) {
+export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, sidebar, zIndex = 400, imageId, transparent, vector, fallbackSrc }: ZoomModalProps) {
   // isZoomed is React state only for UI (cursor style, draggable, caption bar visibility).
   // Zoom % text is written directly to zoomPctRef — no re-render per frame during zoom.
   const [isZoomed, setIsZoomed] = useState(false);
@@ -42,6 +50,7 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
   const [imgLoaded, setImgLoaded] = useState(false);
   const [showSpinner, setShowSpinner] = useState(false);
   const imgRetries = useRef(0);
+  const usedFallback = useRef(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   // Focus moves into the dialog on open and back to what opened it on close.
@@ -101,6 +110,7 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
     setImgLoaded(false);
     setShowSpinner(false);
     imgRetries.current = 0;
+    usedFallback.current = false;
   }, [src, applyTransform]);
 
   // A spinner only if the picture is genuinely slow, so cached images never flash one.
@@ -255,10 +265,19 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
   }, [sidebar]);
 
   const handleImgError = useCallback(() => {
+    // The vector would not load: show its PNG preview instead, then treat that as the picture.
+    if (fallbackSrc && !usedFallback.current) {
+      usedFallback.current = true;
+      imgRetries.current = 0;
+      setImgLoaded(false);
+      setImgSrc(fallbackSrc);
+      return;
+    }
+    const base = usedFallback.current && fallbackSrc ? fallbackSrc : src;
     // Don't retry data URLs (inline base64 — network retries won't help)
-    if (src.startsWith("data:") || imgRetries.current >= 3) {
+    if (base.startsWith("data:") || imgRetries.current >= 3) {
       setImgFailed(true);
-      if (imageId && !src.startsWith("data:")) {
+      if (imageId && !base.startsWith("data:")) {
         fetch(`/api/images/${imageId}/load-error`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -268,8 +287,8 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
       return;
     }
     imgRetries.current += 1;
-    setTimeout(() => setImgSrc(`${src}?_r=${imgRetries.current}`), imgRetries.current * 2000);
-  }, [src, imageId]);
+    setTimeout(() => setImgSrc(`${base}?_r=${imgRetries.current}`), imgRetries.current * 2000);
+  }, [src, fallbackSrc, imageId]);
 
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -334,7 +353,9 @@ export default function ZoomModal({ src, alt, onClose, caption, onPrev, onNext, 
             onError={handleImgError}
             style={{
               transformOrigin: "center center",
-              willChange: "transform",
+              willChange: vector ? undefined : "transform",
+              // A vector has no pixel size of its own: it fills the space (kept in proportion by objectFit).
+              ...(vector ? { width: "100%", height: "100%" } : {}),
               cursor: !isZoomed ? "default" : isDragging ? "grabbing" : "grab",
               maxHeight: "100%",
               maxWidth: "100%",

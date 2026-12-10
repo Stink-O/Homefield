@@ -2,7 +2,8 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Copy, Check, Trash2, ImagePlus, Maximize2, MoreVertical, ChevronRight, Wand2 } from "lucide-react";
+import { Download, Copy, Check, Trash2, ImagePlus, Maximize2, MoreVertical, ChevronRight, Wand2, PenTool } from "lucide-react";
+import { downloadFileName, rasterFormatOf } from "@/lib/imageFiles";
 import { createPortal } from "react-dom";
 import DeleteConfirmModal from "../DeleteConfirmModal";
 import { MODELS, normalizeModelId, type GeneratedImageMeta, type Workspace } from "@/lib/types";
@@ -51,17 +52,18 @@ const SharedCard = memo(function SharedCard({
     onPromptSelect?.(image.prompt);
   };
 
+  // An image made by "Export as SVG" is a vector with a PNG preview; the download is the vector.
+  const asSvg = image.hasSvg === true;
+
   const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const res = await fetch(`/api/images/${image.id}/download`);
+    const res = await fetch(asSvg ? `/api/images/${image.id}/svg` : `/api/images/${image.id}/download`);
     if (!res.ok) return;
     const blob = await res.blob();
-    const slug = image.prompt.slice(0, 40).replace(/[^a-zA-Z0-9]/g, "_");
-    const ext = image.mimeType === "image/jpeg" ? "jpg" : "png";
     const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = blobUrl;
-    link.download = `homefield_${slug}.${ext}`;
+    link.download = downloadFileName(image.prompt, asSvg ? "svg" : rasterFormatOf(image.mimeType));
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -150,6 +152,14 @@ const SharedCard = memo(function SharedCard({
 
         {isSelected && <div className="absolute inset-0 bg-accent/20 pointer-events-none" />}
 
+        {/* A vector: the picture shown is only its PNG preview. */}
+        {asSvg && (
+          <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-white backdrop-blur-sm transition-opacity group-hover:opacity-0 group-focus-within:opacity-0">
+            <PenTool size={11} />
+            SVG
+          </div>
+        )}
+
         {/* Batch select checkbox — top-left, visible on hover or when selected */}
         {onSelect && (
           <button
@@ -210,7 +220,7 @@ const SharedCard = memo(function SharedCard({
               <button onClick={handleCopy} className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/20" title="Copy prompt">
                 {copied ? <Check size={13} /> : <Copy size={13} />}
               </button>
-              <button onClick={handleDownload} className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/20" title="Download">
+              <button onClick={handleDownload} className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/20" title={asSvg ? "Download SVG" : "Download"} aria-label={asSvg ? "Download SVG" : "Download"}>
                 <Download size={13} />
               </button>
               <button onClick={handleExpand} className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/20" title="Expand">

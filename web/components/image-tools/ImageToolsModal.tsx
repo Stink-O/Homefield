@@ -127,7 +127,7 @@ export default function ImageToolsModal({
               <button className={hasSvg ? `${secondary} w-full` : primary} onClick={() => onRun({ kind: "svg" }, image.prompt)}>
                 {hasSvg ? "Make a new SVG" : "Make SVG"}
               </button>
-              <p className="text-xs text-text-secondary/80">Saves a new image with an SVG file attached. Open its tools again to download it.</p>
+              <p className="text-xs text-text-secondary/80">Saves a new image marked SVG. Download the vector from its card or from the viewer.</p>
             </div>
           )}
         </div>

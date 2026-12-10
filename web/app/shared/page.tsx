@@ -190,6 +190,7 @@ export default function SharedSpacePage() {
           timestamp: event.timestamp,
           thumbnailUrl: event.thumbnailUrl,
           referenceImageDataUrls: event.referenceImageDataUrls,
+          hasSvg: event.hasSvg,
         };
         setSharedImages((prev) => {
           if (prev.some((img) => img.id === meta.id)) return prev;

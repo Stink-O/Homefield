@@ -4,6 +4,7 @@ import { images, users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "@/lib/authHelpers";
 import { broadcastShared } from "@/lib/sharedBroadcast";
+import { svgExists } from "@/lib/fileStorage";
 import crypto from "crypto";
 
 export async function POST(
@@ -51,6 +52,7 @@ export async function POST(
     width: source.width,
     height: source.height,
     thumbnailUrl: source.thumbnailPath ? `/api/files/${source.thumbnailPath}` : "",
+    hasSvg: (await svgExists(source.filePath)) || undefined,
     timestamp,
     referenceImageDataUrls: source.referenceImagePaths
       ? (() => { try { return (JSON.parse(source.referenceImagePaths!) as string[]).map((p) => `/api/files/${p}`); } catch { return undefined; } })()

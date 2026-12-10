@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { images, users } from "@/lib/db/schema";
 import { eq, lt, desc, and } from "drizzle-orm";
 import { requireAuth } from "@/lib/authHelpers";
+import { svgExists } from "@/lib/fileStorage";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -30,6 +31,7 @@ export async function GET(req: NextRequest) {
       timestamp: images.timestamp,
       searchGrounding: images.searchGrounding,
       referenceImagePaths: images.referenceImagePaths,
+      filePath: images.filePath,
     })
     .from(images)
     .innerJoin(users, eq(images.userId, users.id))
@@ -45,7 +47,9 @@ export async function GET(req: NextRequest) {
     .limit(limit + 1);
 
   const hasMore = results.length > limit;
-  const items = results.slice(0, limit).map((img) => ({
+  // Which shared images have an SVG export beside them (the file path itself is not sent).
+  const page = await Promise.all(results.slice(0, limit).map(async ({ filePath, ...img }) => ({ ...img, hasSvg: (await svgExists(filePath)) || undefined })));
+  const items = page.map((img) => ({
     ...img,
     thumbnailUrl: img.thumbnailPath ? `/api/files/${img.thumbnailPath}` : null,
     thumbnailPath: undefined,

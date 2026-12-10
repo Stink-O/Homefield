@@ -69,6 +69,8 @@ export interface GeneratedImage {
   agentLabel?: string | null;
   /** Present on a layer split, which opens as a stack of layers rather than one picture. */
   layers?: ImageLayer[];
+  /** True when the image has an SVG export (served from /api/images/<id>/svg); the picture itself is a PNG preview of it. */
+  hasSvg?: boolean;
 }
 
 export type ImageOrigin = "user" | "agent";

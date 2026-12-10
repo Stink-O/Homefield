@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, useCallback, memo } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
-import { Download, Maximize2, Copy, Check, Trash2, Wand2, ImagePlus, MoreVertical, ChevronRight, Globe, Layers } from "lucide-react";
+import { downloadFileName, rasterFormatOf } from "@/lib/imageFiles";
+import { Download, Maximize2, Copy, Check, Trash2, Wand2, ImagePlus, MoreVertical, ChevronRight, Globe, Layers, PenTool } from "lucide-react";
 import type { GeneratedImageMeta, Workspace } from "@/lib/types";
 import { MODELS, normalizeModelId } from "@/lib/types";
 import { copyText } from "@/lib/uuid";
@@ -54,17 +55,19 @@ function ImageCard({ image, index, onPromptSelect, onRestore, onReference, isSel
   // agent image has; every other action on the card behaves identically.
   const agentLabel = agentLabelOf(image);
 
+  // An image made by "Export as SVG" is a vector file with a PNG preview: what a
+  // person wants to take away is the vector.
+  const asSvg = image.hasSvg === true;
+
   const handleDownload = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const res = await fetch(`/api/images/${image.id}/download`);
+    const res = await fetch(asSvg ? `/api/images/${image.id}/svg` : `/api/images/${image.id}/download`);
     if (!res.ok) return;
     const blob = await res.blob();
-    const slug = image.prompt.slice(0, 40).replace(/[^a-zA-Z0-9]/g, "_");
-    const ext = image.mimeType === "image/jpeg" ? "jpg" : "png";
     const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = blobUrl;
-    link.download = `homefield_${slug}.${ext}`;
+    link.download = downloadFileName(image.prompt, asSvg ? "svg" : rasterFormatOf(image.mimeType));
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -247,6 +250,14 @@ function ImageCard({ image, index, onPromptSelect, onRestore, onReference, isSel
           </div>
         )}
 
+        {/* A vector: the picture shown is only its PNG preview. */}
+        {asSvg && (
+          <div className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-white backdrop-blur-sm transition-opacity group-hover:opacity-0 group-focus-within:opacity-0">
+            <PenTool size={11} />
+            SVG
+          </div>
+        )}
+
         {/* Batch select checkbox — top-left, visible on hover or when selected */}
         {onSelect && (
           <button
@@ -301,7 +312,7 @@ function ImageCard({ image, index, onPromptSelect, onRestore, onReference, isSel
                   <button onClick={handleCopy} className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/20" title="Copy prompt">
                     {copied ? <Check size={13} /> : <Copy size={13} />}
                   </button>
-                  <button onClick={handleDownload} className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/20" title="Download">
+                  <button onClick={handleDownload} className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/20" title={asSvg ? "Download SVG" : "Download"} aria-label={asSvg ? "Download SVG" : "Download"}>
                     <Download size={13} />
                   </button>
                   <button onClick={handleExpand} className="hidden [@container(min-width:200px)]:flex h-7 w-7 items-center justify-center rounded-lg bg-white/10 text-white/80 backdrop-blur-sm transition-colors hover:bg-white/20" title="Expand">

@@ -13,6 +13,8 @@ export interface SharedImageEvent {
   thumbnailUrl: string;
   timestamp: number;
   referenceImageDataUrls?: string[];
+  /** The image has an SVG export. */
+  hasSvg?: boolean;
 }
 
 export interface SharedPendingStartEvent {

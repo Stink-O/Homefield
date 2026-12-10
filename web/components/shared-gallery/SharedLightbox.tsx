@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { downloadFileName, rasterFormatOf } from "@/lib/imageFiles";
 import { Download, Copy, Check, Trash2, ImagePlus, Info, ChevronDown, SlidersHorizontal, Wand2 } from "lucide-react";
 import ZoomModal from "../ZoomModal";
 import { MODELS, normalizeModelId, type GeneratedImageMeta } from "@/lib/types";
@@ -40,7 +41,10 @@ export default function SharedLightbox({
     setRefPreviewIndex(null);
   }, [image.id]);
 
-  const imageSrc = `/api/images/${image.id}/download`;
+  const hasSvg = image.hasSvg === true;
+  const pngSrc = `/api/images/${image.id}/download`;
+  // An SVG image is shown as the vector itself, so it stays sharp when zoomed.
+  const imageSrc = hasSvg ? `/api/images/${image.id}/svg` : pngSrc;
 
   const modelLabel = MODELS.find((m) => m.id === normalizeModelId(image.model))?.label ?? image.model;
   const formattedDate = new Date(image.timestamp).toLocaleString(undefined, {
@@ -50,24 +54,25 @@ export default function SharedLightbox({
   const displayedPrompt = isLongPrompt && !promptExpanded ? image.prompt.slice(0, PROMPT_TRUNCATE_LENGTH) : image.prompt;
   const canDelete = isOwn || isAdmin;
 
-  const handleDownload = async (e: React.MouseEvent) => {
+  // The SVG for an SVG image (its main point); its PNG preview is the second choice.
+  const handleDownload = async (e: React.MouseEvent, format: "main" | "png" = "main") => {
     e.stopPropagation();
-    const res = await fetch(`/api/images/${image.id}/download`);
+    const asSvg = hasSvg && format === "main";
+    const res = await fetch(asSvg ? imageSrc : pngSrc);
     if (!res.ok) return;
     const blob = await res.blob();
-    const slug = image.prompt.slice(0, 40).replace(/[^a-zA-Z0-9]/g, "_");
-    const ext = image.mimeType === "image/jpeg" ? "jpg" : "png";
+    const fileName = downloadFileName(image.prompt, asSvg ? "svg" : rasterFormatOf(image.mimeType));
     const isMobile = navigator.maxTouchPoints > 0 && window.innerWidth < 768;
     if (isMobile && typeof navigator.canShare === "function") {
       try {
-        const file = new File([blob], `homefield_${slug}.${ext}`, { type: image.mimeType });
+        const file = new File([blob], fileName, { type: asSvg ? "image/svg+xml" : image.mimeType });
         if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
       } catch (err) { if ((err as Error).name === "AbortError") return; }
     }
     const blobUrl = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = blobUrl;
-    link.download = `homefield_${slug}.${ext}`;
+    link.download = fileName;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -150,7 +155,7 @@ export default function SharedLightbox({
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--border)]">
               <Download size={22} className="text-text-primary" />
             </div>
-            <span className="text-xs text-text-secondary/92 font-medium">Download</span>
+            <span className="text-xs text-text-secondary/92 font-medium">{hasSvg ? "Download SVG" : "Download"}</span>
           </button>
         </div>
 
@@ -197,6 +202,12 @@ export default function SharedLightbox({
                 <span className="text-xs text-text-secondary">Size</span>
                 <span className="text-xs text-text-primary font-semibold">{image.width}×{image.height}</span>
               </div>
+              {hasSvg && (
+                <div className="flex justify-between items-center py-2 border-b border-[var(--border)]">
+                  <span className="text-xs text-text-secondary">Format</span>
+                  <span className="text-xs text-text-primary font-semibold text-right">SVG vector</span>
+                </div>
+              )}
               <div className="flex justify-between items-center py-2 border-b border-[var(--border)]">
                 <span className="text-xs text-text-secondary">Created</span>
                 <span className="text-xs text-text-primary font-semibold">{formattedDate}</span>
@@ -275,6 +286,12 @@ export default function SharedLightbox({
                 <span className="text-xs text-text-secondary">Size</span>
                 <span className="text-xs text-text-primary font-semibold text-right">{image.width}×{image.height}</span>
               </div>
+              {hasSvg && (
+                <div className="flex justify-between items-center py-2 border-b border-[var(--border)]">
+                  <span className="text-xs text-text-secondary">Format</span>
+                  <span className="text-xs text-text-primary font-semibold text-right">SVG vector</span>
+                </div>
+              )}
               {seeAll && (
                 <>
                   <div className="flex justify-between items-center py-2 border-b border-[var(--border)]">
@@ -316,8 +333,14 @@ export default function SharedLightbox({
           <div className="mt-auto pt-4 border-t border-[var(--border)] flex flex-col gap-2">
             <button onClick={handleDownload} className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-xs text-text-secondary hover:text-text-primary transition-colors">
               <Download size={13} />
-              Download
+              {hasSvg ? "Download SVG" : "Download"}
             </button>
+            {hasSvg && (
+              <button onClick={(e) => handleDownload(e, "png")} className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-xs text-text-secondary hover:text-text-primary transition-colors">
+                <Download size={13} />
+                Download PNG preview
+              </button>
+            )}
             <button onClick={handleReferencePanel} className="w-full flex items-center justify-center gap-2 rounded-xl bg-amber-500/10 border border-amber-500/20 py-2 text-xs font-medium text-amber-400 hover:bg-amber-500/20 transition-colors">
               <ImagePlus size={13} />
               Use as reference
@@ -359,6 +382,8 @@ export default function SharedLightbox({
       zIndex={200}
       sidebar={infoPanel}
       imageId={image.id}
+      vector={hasSvg}
+      fallbackSrc={hasSvg ? pngSrc : undefined}
     />
   );
 }

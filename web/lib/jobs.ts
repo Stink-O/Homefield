@@ -19,6 +19,7 @@ export interface Job {
   grounded?: boolean;
   referenceImagePaths?: string[];
   layers?: ImageLayer[];
+  hasSvg?: boolean;
   error?: string;
   createdAt: number;
 }
@@ -74,7 +75,7 @@ export function createJob(id: string, userId?: string): void {
   jobs.set(id, { status: "pending", userId, createdAt: Date.now() });
 }
 
-export function resolveJob(id: string, result: { imageId: string; thumbnailUrl: string; width: number; height: number; mimeType: string; grounded?: boolean; referenceImagePaths?: string[]; layers?: ImageLayer[] }): void {
+export function resolveJob(id: string, result: { imageId: string; thumbnailUrl: string; width: number; height: number; mimeType: string; grounded?: boolean; referenceImagePaths?: string[]; layers?: ImageLayer[]; hasSvg?: boolean }): void {
   const job = jobs.get(id);
   if (!job) return;
   jobs.set(id, { ...job, status: "done", ...result });

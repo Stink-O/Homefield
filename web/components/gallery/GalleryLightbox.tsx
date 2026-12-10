@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { downloadFileName, rasterFormatOf } from "@/lib/imageFiles";
 import { Download, Wand2, SlidersHorizontal, Info, ChevronDown, Copy, Check, Trash2, ImagePlus, Sparkles } from "lucide-react";
 import ZoomModal from "../ZoomModal";
 import ImageToolsModal from "../image-tools/ImageToolsModal";
@@ -74,7 +75,11 @@ export default function GalleryLightbox({
   // Always use the download endpoint for full-resolution lightbox display.
   // Avoids fragile URL string manipulation and guarantees the correct file path
   // from the DB regardless of caching state or how the image was added to state.
-  const imageSrc = `/api/images/${image.id}/download`;
+  const hasSvg = image.hasSvg === true;
+  const pngSrc = `/api/images/${image.id}/download`;
+  // An image made by "Export as SVG" is shown as the vector itself, so it stays
+  // sharp however far it is zoomed; the PNG is the fallback and a second download.
+  const imageSrc = hasSvg ? `/api/images/${image.id}/svg` : pngSrc;
   const modelLabel = MODELS.find((m) => m.id === normalizeModelId(image.model))?.label ?? image.model;
   const formattedDate = new Date(image.timestamp).toLocaleString(undefined, {
     month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
@@ -85,20 +90,22 @@ export default function GalleryLightbox({
     ? image.prompt.slice(0, PROMPT_TRUNCATE_LENGTH)
     : image.prompt;
 
-  const handleDownload = async (e: React.MouseEvent) => {
+  // What a download gives: the SVG for an SVG image (its main point), otherwise the picture;
+  // an SVG image's PNG preview is the second choice.
+  const handleDownload = async (e: React.MouseEvent, format: "main" | "png" = "main") => {
     e.stopPropagation();
-    const res = await fetch(`/api/images/${image.id}/download`);
+    const asSvg = hasSvg && format === "main";
+    const res = await fetch(asSvg ? imageSrc : pngSrc);
     if (!res.ok) return;
     const blob = await res.blob();
-    const slug = image.prompt.slice(0, 40).replace(/[^a-zA-Z0-9]/g, "_");
-    const ext = image.mimeType === "image/jpeg" ? "jpg" : "png";
-    const fileName = `homefield_${slug}.${ext}`;
+    const fileName = downloadFileName(image.prompt, asSvg ? "svg" : rasterFormatOf(image.mimeType));
+    const fileType = asSvg ? "image/svg+xml" : image.mimeType;
 
     // Web Share API — mobile only (touch device)
     const isMobile = navigator.maxTouchPoints > 0 && window.innerWidth < 768;
     if (isMobile && typeof navigator.canShare === "function") {
       try {
-        const file = new File([blob], fileName, { type: image.mimeType });
+        const file = new File([blob], fileName, { type: fileType });
         if (navigator.canShare({ files: [file] })) {
           await navigator.share({ files: [file] });
           return;
@@ -188,7 +195,7 @@ export default function GalleryLightbox({
             <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--border)]">
               <Download size={22} className="text-text-primary" />
             </div>
-            <span className="text-xs text-text-secondary/92 font-medium">Download</span>
+            <span className="text-xs text-text-secondary/92 font-medium">{hasSvg ? "Download SVG" : "Download"}</span>
           </button>
         </div>
 
@@ -213,6 +220,12 @@ export default function GalleryLightbox({
             <span className="text-xs text-text-secondary/92 font-medium">Details</span>
           </button>
         </div>
+
+        {hasSvg && (
+          <button onClick={(e) => handleDownload(e, "png")} className="mt-4 w-full rounded-xl bg-[var(--border)] py-2.5 text-xs text-text-secondary">
+            Download PNG preview
+          </button>
+        )}
 
         {onImageTool && (
           <button
@@ -263,6 +276,12 @@ export default function GalleryLightbox({
                 <span className="text-xs text-text-secondary">Size</span>
                 <span className="text-xs text-text-primary font-semibold text-right">{image.width}×{image.height}</span>
               </div>
+              {hasSvg && (
+                <div className="flex justify-between items-center py-2 border-b border-[var(--border)]">
+                  <span className="text-xs text-text-secondary">Format</span>
+                  <span className="text-xs text-text-primary font-semibold text-right">SVG vector</span>
+                </div>
+              )}
               {agentLabel && (
                 <div className="flex justify-between items-center py-2 border-b border-[var(--border)]">
                   <span className="text-xs text-text-secondary">Created by</span>
@@ -356,6 +375,12 @@ export default function GalleryLightbox({
                 <span className="text-xs text-text-secondary">Size</span>
                 <span className="text-xs text-text-primary font-semibold text-right">{image.width}×{image.height}</span>
               </div>
+              {hasSvg && (
+                <div className="flex justify-between items-center py-2 border-b border-[var(--border)]">
+                  <span className="text-xs text-text-secondary">Format</span>
+                  <span className="text-xs text-text-primary font-semibold text-right">SVG vector</span>
+                </div>
+              )}
 
               {/* Above the fold: provenance should not need a click to find. */}
               {agentLabel && (
@@ -415,8 +440,17 @@ export default function GalleryLightbox({
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-xs text-text-secondary hover:text-text-primary transition-colors"
             >
               <Download size={13} />
-              Download
+              {hasSvg ? "Download SVG" : "Download"}
             </button>
+            {hasSvg && (
+              <button
+                onClick={(e) => handleDownload(e, "png")}
+                className="w-full flex items-center justify-center gap-2 rounded-xl bg-[var(--border)] py-2.5 text-xs text-text-secondary hover:text-text-primary transition-colors"
+              >
+                <Download size={13} />
+                Download PNG preview
+              </button>
+            )}
             {onRestore && (
               <button
                 onClick={handleRestorePanel}
@@ -458,6 +492,8 @@ export default function GalleryLightbox({
         sidebar={infoPanel}
         imageId={image.id}
         transparent={image.thumbnailUrl?.includes(".thumb.webp")}
+        vector={hasSvg}
+        fallbackSrc={hasSvg ? pngSrc : undefined}
       />
       {toolsOpen && onImageTool && (
         <ImageToolsModal

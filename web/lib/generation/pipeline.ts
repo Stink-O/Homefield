@@ -228,6 +228,7 @@ export async function runGenerationJob(params: GenerationJobParams): Promise<voi
         resolveJob(jobId, {
           imageId, thumbnailUrl, width: row.width, height: row.height, mimeType: row.mimeType,
           grounded: result.grounded, referenceImagePaths: row.referencePaths.length > 0 ? row.referencePaths : undefined, layers,
+          hasSvg: result.svg ? true : undefined,
         });
 
         // Broadcast to all devices logged in as this user so they update in real-time.
@@ -250,6 +251,7 @@ export async function runGenerationJob(params: GenerationJobParams): Promise<voi
             searchGrounding: result.grounded ?? false,
             referenceImageDataUrls,
             layers,
+            hasSvg: result.svg ? true : undefined,
             origin: provenance ? "agent" : "user",
             agentKeyId: provenance?.agentKeyId ?? null,
             agentLabel: provenance?.agentLabel ?? null,

@@ -19,6 +19,8 @@ export interface ImageEvent {
   referenceImageDataUrls?: string[];
   /** Set for a layer split, so the stack opens without a refresh. */
   layers?: ImageLayer[];
+  /** Set when the image has an SVG export, so it is labelled and downloadable without a refresh. */
+  hasSvg?: boolean;
   // Provenance, carried live so an agent generation is badged the moment it
   // arrives rather than only after a refresh. Optional: a user generation may
   // omit them entirely and is treated as origin "user".

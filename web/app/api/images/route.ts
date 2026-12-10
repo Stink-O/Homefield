@@ -4,6 +4,7 @@ import { images } from "@/lib/db/schema";
 import { eq, and, lt, desc, isNull } from "drizzle-orm";
 import { requireAuth } from "@/lib/authHelpers";
 import { layersToClient } from "@/lib/layers";
+import { svgExists } from "@/lib/fileStorage";
 
 export async function GET(req: NextRequest) {
   const auth = await requireAuth();
@@ -51,6 +52,7 @@ export async function GET(req: NextRequest) {
     agentKeyId: images.agentKeyId,
     agentLabel: images.agentLabel,
     layers: images.layers,
+    filePath: images.filePath,
   };
   const results = await db.select(columns).from(images)
     .where(and(...conditions))
@@ -71,7 +73,9 @@ export async function GET(req: NextRequest) {
     hasMore = older.length > 0;
   }
 
-  const items = page.map(({ layers, ...img }) => ({
+  // Which images have an SVG export beside them (the file path itself is not sent).
+  const withSvg = await Promise.all(page.map(async ({ filePath, ...img }) => ({ ...img, hasSvg: (await svgExists(filePath)) || undefined })));
+  const items = withSvg.map(({ layers, ...img }) => ({
     ...img,
     layers: layersToClient(layers),
     thumbnailUrl: img.thumbnailPath ? `/api/files/${img.thumbnailPath}` : null,
